@@ -1,0 +1,24 @@
+- generic [ref=e11]:
+  - img "KALKIDAN" [ref=e13]
+  - img "KALKIDAN" [ref=e34]
+  - heading "KALKIDAN" [level=1] [ref=e17]
+  - generic [ref=e18]:
+    - generic [ref=e19]:
+      - img "Kalkidan logo" [ref=e21]
+      - button "Continue with Apple" [ref=e22]:
+        - img "Apple logo" [ref=e23]
+        - text: Continue with Apple
+      - button "Hide other options" [active] [ref=e36]
+      - button "Continue with Google" [ref=e37]:
+        - img "Google logo" [ref=e38]
+        - text: Continue with Google
+      - button "Continue with Facebook" [ref=e43]:
+        - img "Facebook logo" [ref=e44]
+        - text: Continue with Facebook
+      - button "Continue with phone number" [ref=e46]: Continue with Phone
+      - button "Sign in with email" [ref=e49]
+    - paragraph [ref=e29]:
+      - text: By signing up you agree to the
+      - button "Terms" [ref=e30]
+      - text: "&"
+      - button "Privacy Policy" [ref=e31]

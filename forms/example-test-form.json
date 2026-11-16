@@ -1,0 +1,9 @@
+{
+  "fields": [
+    {"find": {"label": "Full name"}, "value": "Ammaniel Hintza"},
+    {"find": {"placeholder": "Search apps"}, "value": "greencard"},
+    {"find": {"label": "Country"}, "value": "Ethiopia", "kind": "select"},
+    {"find": {"label": "I agree"}, "checked": true}
+  ],
+  "submit": {"text": "Save"}
+}

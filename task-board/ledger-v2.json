@@ -1,0 +1,818 @@
+{
+  "schemaVersion": 6,
+  "revision": 128,
+  "tasks": [
+    {
+      "id": "fc2b23fc-503a-4105-bba1-522cb1dd788b",
+      "title": "Booking watch — ammanielhintza.com",
+      "description": "Twice-daily check (9am + 8pm America/Chicago) for new booking requests and contact-form inquiries on ammanielhintza.com. Sends a Telegram ping only when something is new; silent otherwise.",
+      "prompt": "Run this one command and nothing else:\n\nbash /Users/nakfaai/.dsh/bot/workspace/watch-bookings.sh\n\nThen reply with the command's output verbatim. If the output is \"quiet — nothing new on ammanielhintza.com\", reply only with \"quiet\". Do not read files, do not modify anything, do not add commentary.",
+      "status": "todo",
+      "createdAt": 1791657033165,
+      "updatedAt": 1793930411280,
+      "executions": [
+        {
+          "id": "9ae1cae3-df8b-414b-a0ef-8ae1eb326452",
+          "sessionId": "session-6f971488-27f5-447b-9883-6a9392a14d08",
+          "startedAt": 1791657036938,
+          "endedAt": 1791657072924,
+          "result": "succeeded",
+          "runGroupId": "7bdd6b05-4d57-4515-99be-e75e465e9a37",
+          "initiatedBy": "session-329611d7-7806-4399-9ce9-2e2d7af21e06",
+          "verification": {
+            "contract": {
+              "enabled": true,
+              "modelSource": "inherit",
+              "route": {
+                "provider": "deepseek-official",
+                "model": "deepseek-flash",
+                "reasoningEffort": "high"
+              },
+              "preset": "coding",
+              "threshold": 0.65
+            },
+            "attempts": [],
+            "applicability": "goal-disabled"
+          },
+          "ownResult": "succeeded"
+        },
+        {
+          "id": "0c6494a8-20ea-402e-a092-d3110e01015c",
+          "sessionId": "session-e50fd681-4952-4688-8452-d98a9722d9ed",
+          "startedAt": 1791727200434,
+          "endedAt": 1791727239201,
+          "result": "succeeded",
+          "runGroupId": "b0b9cb70-dd26-4eff-a2be-dab5bcdac8e3",
+          "verification": {
+            "contract": {
+              "enabled": true,
+              "modelSource": "inherit",
+              "route": {
+                "provider": "deepseek-official",
+                "model": "deepseek-flash",
+                "reasoningEffort": "high"
+              },
+              "preset": "coding",
+              "threshold": 0.65
+            },
+            "attempts": [],
+            "applicability": "goal-disabled"
+          },
+          "ownResult": "succeeded"
+        },
+        {
+          "id": "fcc5f208-600e-42cc-8da4-06307c7be3ab",
+          "sessionId": "session-1dc3121e-1fc9-4bc6-bc69-4211d1428907",
+          "startedAt": 1791766800045,
+          "endedAt": 1791766839885,
+          "result": "succeeded",
+          "runGroupId": "5f084898-d106-44e7-b7b5-d2b736fb9a2a",
+          "verification": {
+            "contract": {
+              "enabled": true,
+              "modelSource": "inherit",
+              "route": {
+                "provider": "deepseek-official",
+                "model": "deepseek-flash",
+                "reasoningEffort": "high"
+              },
+              "preset": "coding",
+              "threshold": 0.65
+            },
+            "attempts": [],
+            "applicability": "goal-disabled"
+          },
+          "ownResult": "succeeded"
+        },
+        {
+          "id": "c4290e80-ed11-47eb-adc9-b7fdc529443d",
+          "sessionId": "session-718d5d54-e288-44a3-a799-cde5e2a0275b",
+          "startedAt": 1791900000006,
+          "endedAt": 1791900036619,
+          "result": "succeeded",
+          "runGroupId": "7c450c1e-0374-477b-8154-a74979e5b7ac",
+          "verification": {
+            "contract": {
+              "enabled": true,
+              "modelSource": "inherit",
+              "route": {
+                "provider": "deepseek-official",
+                "model": "deepseek-flash",
+                "reasoningEffort": "high"
+              },
+              "preset": "coding",
+              "threshold": 0.65
+            },
+            "attempts": [],
+            "applicability": "goal-disabled"
+          },
+          "ownResult": "succeeded"
+        },
+        {
+          "id": "f0965f38-5090-4a2a-9ce7-e2b34e8207e7",
+          "sessionId": "session-e32ee5d7-79c3-4206-bff8-4e6e823989d0",
+          "startedAt": 1791939600444,
+          "endedAt": 1791939635783,
+          "result": "succeeded",
+          "runGroupId": "fad4b9d0-f197-4f19-b435-29ee3e74d66c",
+          "verification": {
+            "contract": {
+              "enabled": true,
+              "modelSource": "inherit",
+              "route": {
+                "provider": "deepseek-official",
+                "model": "deepseek-flash",
+                "reasoningEffort": "high"
+              },
+              "preset": "coding",
+              "threshold": 0.65
+            },
+            "attempts": [],
+            "applicability": "goal-disabled"
+          },
+          "ownResult": "succeeded"
+        },
+        {
+          "id": "8f107d8a-97a5-42ad-a6f1-dc668c70bd07",
+          "sessionId": "session-5802bec8-476a-4d3f-b837-c0645ea0bd16",
+          "startedAt": 1792026000336,
+          "endedAt": 1792026017063,
+          "result": "succeeded",
+          "runGroupId": "44c35bfd-1c64-4140-a4a3-a360fdfd9646",
+          "verification": {
+            "contract": {
+              "enabled": true,
+              "modelSource": "inherit",
+              "route": {
+                "provider": "deepseek-official",
+                "model": "deepseek-flash",
+                "reasoningEffort": "high"
+              },
+              "preset": "coding",
+              "threshold": 0.65
+            },
+            "attempts": [],
+            "applicability": "goal-disabled"
+          },
+          "ownResult": "succeeded"
+        },
+        {
+          "id": "fb11dbea-6165-44d9-87e3-e488c9d6bcd3",
+          "sessionId": "session-c40907aa-abbc-4db7-875b-a6381d21ab8f",
+          "startedAt": 1792072800675,
+          "endedAt": 1792072808195,
+          "result": "succeeded",
+          "runGroupId": "f77bcc5a-01ef-47eb-b9a4-2557a89bcd72",
+          "verification": {
+            "contract": {
+              "enabled": true,
+              "modelSource": "inherit",
+              "route": {
+                "provider": "deepseek-official",
+                "model": "deepseek-flash",
+                "reasoningEffort": "high"
+              },
+              "preset": "coding",
+              "threshold": 0.65
+            },
+            "attempts": [],
+            "applicability": "goal-disabled"
+          },
+          "ownResult": "succeeded"
+        },
+        {
+          "id": "ce337229-f6f1-44b7-98be-bae1bf24011a",
+          "sessionId": "session-7c3379ba-f68d-4746-868e-696e4d1fbbf2",
+          "startedAt": 1792198800313,
+          "endedAt": 1792198813043,
+          "result": "succeeded",
+          "runGroupId": "e0259254-e1de-42c0-b880-836aeff51897",
+          "verification": {
+            "contract": {
+              "enabled": true,
+              "modelSource": "inherit",
+              "route": {
+                "provider": "deepseek-official",
+                "model": "deepseek-flash",
+                "reasoningEffort": "high"
+              },
+              "preset": "coding",
+              "threshold": 0.65
+            },
+            "attempts": [],
+            "applicability": "goal-disabled"
+          },
+          "ownResult": "succeeded"
+        },
+        {
+          "id": "8f2eaa7c-b0fc-40f4-92c8-a507e6a044aa",
+          "startedAt": 1792245600143,
+          "endedAt": 1792245600202,
+          "result": "failed",
+          "error": "Cannot read properties of undefined (reading 'signal')",
+          "runGroupId": "3f7ce0de-4437-4604-b30d-9fd0570794f8",
+          "verification": {
+            "contract": {
+              "enabled": true,
+              "modelSource": "inherit",
+              "preset": "coding",
+              "threshold": 0.65
+            },
+            "attempts": [],
+            "applicability": "goal-disabled"
+          },
+          "ownResult": "failed",
+          "ownError": "Cannot read properties of undefined (reading 'signal')"
+        },
+        {
+          "id": "d26bfecb-62f5-4d3a-8672-f99ce5c1bb12",
+          "sessionId": "session-0418dfa1-0035-4d8f-8bf4-0b5aaa7cd7f5",
+          "startedAt": 1792803600180,
+          "endedAt": 1792803607745,
+          "result": "succeeded",
+          "runGroupId": "873a4108-d3bd-4523-81c7-ab406874e239",
+          "verification": {
+            "contract": {
+              "enabled": true,
+              "modelSource": "inherit",
+              "route": {
+                "provider": "deepseek-official",
+                "model": "deepseek-flash",
+                "reasoningEffort": "high"
+              },
+              "preset": "coding",
+              "threshold": 0.65
+            },
+            "attempts": [],
+            "applicability": "goal-disabled"
+          },
+          "ownResult": "succeeded",
+          "summary": {
+            "text": "quiet",
+            "seq": 28
+          }
+        },
+        {
+          "id": "7a46140b-e5d2-4a41-8dfe-17001cb8225b",
+          "sessionId": "session-c8b8394c-6d4c-4244-aa0e-07306d51a0dd",
+          "startedAt": 1792936800627,
+          "endedAt": 1792936813646,
+          "result": "succeeded",
+          "runGroupId": "04105bf8-d1bd-4585-975a-859cdc24744a",
+          "verification": {
+            "contract": {
+              "enabled": true,
+              "modelSource": "inherit",
+              "route": {
+                "provider": "deepseek-official",
+                "model": "deepseek-flash",
+                "reasoningEffort": "high"
+              },
+              "preset": "coding",
+              "threshold": 0.65
+            },
+            "attempts": [],
+            "applicability": "goal-disabled"
+          },
+          "ownResult": "succeeded",
+          "summary": {
+            "text": "📸 <b>ammanielhintza.com — 1 new</b>\n\n✉️ <b>Message #43</b>\n• Sunny Gupta — sunny@signalsetbase.com\n• “Hey,  This might be a bit out of the blue, but I rebuilt your homepage as a live version.  I think you have a pretty good site. I was just curious how it would feel with a cleaner ”\n\n⏳ Still pending, no contract: #50 Bethlehem Alemayehu, #49 Bethlehem Alemayehu",
+            "seq": 28
+          }
+        },
+        {
+          "id": "b1b3d6ab-b30a-462e-890f-d56e1f2ea230",
+          "sessionId": "session-75b40da1-e58e-45e2-b083-4c37a7954318",
+          "startedAt": 1792976400156,
+          "endedAt": 1792976408718,
+          "result": "succeeded",
+          "runGroupId": "1fc2437e-35ad-4538-a2f3-bc999fe2b45b",
+          "verification": {
+            "contract": {
+              "enabled": true,
+              "modelSource": "inherit",
+              "route": {
+                "provider": "deepseek-official",
+                "model": "deepseek-flash",
+                "reasoningEffort": "high"
+              },
+              "preset": "coding",
+              "threshold": 0.65
+            },
+            "attempts": [],
+            "applicability": "goal-disabled"
+          },
+          "ownResult": "succeeded",
+          "summary": {
+            "text": "quiet",
+            "seq": 28
+          }
+        },
+        {
+          "id": "4ebedaa9-b83e-481a-9bee-694f7dc6fa2a",
+          "sessionId": "session-8d9224ae-a2a9-4107-a24c-97799f2da48f",
+          "startedAt": 1793023200019,
+          "endedAt": 1793023208763,
+          "result": "succeeded",
+          "runGroupId": "3d936b4b-7f3e-404a-a8c3-ced547d1162b",
+          "verification": {
+            "contract": {
+              "enabled": true,
+              "modelSource": "inherit",
+              "route": {
+                "provider": "deepseek-official",
+                "model": "deepseek-flash",
+                "reasoningEffort": "high"
+              },
+              "preset": "coding",
+              "threshold": 0.65
+            },
+            "attempts": [],
+            "applicability": "goal-disabled"
+          },
+          "ownResult": "succeeded",
+          "summary": {
+            "text": "quiet",
+            "seq": 28
+          }
+        },
+        {
+          "id": "9a9db3c3-bdcc-4bdf-8447-a928ad8c35e8",
+          "sessionId": "session-d89b2469-98f4-42b6-946a-6c35a5f638af",
+          "startedAt": 1793062800550,
+          "endedAt": 1793062813015,
+          "result": "succeeded",
+          "runGroupId": "8b4dc7a2-7781-4e33-97e2-9bf5395597fb",
+          "verification": {
+            "contract": {
+              "enabled": true,
+              "modelSource": "inherit",
+              "route": {
+                "provider": "deepseek-official",
+                "model": "deepseek-flash",
+                "reasoningEffort": "high"
+              },
+              "preset": "coding",
+              "threshold": 0.65
+            },
+            "attempts": [],
+            "applicability": "goal-disabled"
+          },
+          "ownResult": "succeeded",
+          "summary": {
+            "text": "📸 <b>ammanielhintza.com — 1 new</b>\n\n✉️ <b>Message #44</b>\n• JadeTrade Marketplace — max+oc-ammanielhintzaco@getjadetrade.com\n• \"Ammaniel Hintza,  Are you guys able to take on 3 to 5 more bookings a month right now, or are you fully booked?  If you can take on more without overwhelming your team, grab 15 min\"\n\n⏳ Still pending, no contract: #50 Bethlehem Alemayehu, #49 Bethlehem Alemayehu",
+            "seq": 28
+          }
+        },
+        {
+          "id": "6125cada-5c89-43fe-8f1c-eb3f8a3c58e1",
+          "sessionId": "session-6f19120f-27c6-4fb6-afc4-1353e2a1c46a",
+          "startedAt": 1793235600300,
+          "endedAt": 1793235608067,
+          "result": "succeeded",
+          "runGroupId": "7760c096-920f-46fb-9258-9b19b93f3c32",
+          "verification": {
+            "contract": {
+              "enabled": true,
+              "modelSource": "inherit",
+              "route": {
+                "provider": "deepseek-account",
+                "model": "deepseek-flash",
+                "reasoningEffort": "high"
+              },
+              "preset": "coding",
+              "threshold": 0.65
+            },
+            "attempts": [],
+            "applicability": "goal-disabled"
+          },
+          "ownResult": "succeeded",
+          "summary": {
+            "text": "quiet",
+            "seq": 28
+          }
+        },
+        {
+          "id": "4d712c9a-cf65-40f0-a318-7d6014ea31b3",
+          "sessionId": "session-0eeb7cb1-53f3-49c0-8659-7958cdc154a2",
+          "startedAt": 1793282400111,
+          "endedAt": 1793282429860,
+          "result": "succeeded",
+          "runGroupId": "e464c262-74f3-4318-9f57-a4f10a7deb86",
+          "verification": {
+            "contract": {
+              "enabled": true,
+              "modelSource": "inherit",
+              "route": {
+                "provider": "deepseek-account",
+                "model": "deepseek-flash",
+                "reasoningEffort": "high"
+              },
+              "preset": "coding",
+              "threshold": 0.65
+            },
+            "attempts": [],
+            "applicability": "goal-disabled"
+          },
+          "ownResult": "succeeded",
+          "summary": {
+            "text": "quiet",
+            "seq": 28
+          }
+        },
+        {
+          "id": "d2b003d8-67d2-4629-bc16-09bd24f7ea08",
+          "sessionId": "session-57353ab6-af13-41c7-a11e-10649fcf6503",
+          "startedAt": 1793322000368,
+          "endedAt": 1793322009591,
+          "result": "succeeded",
+          "runGroupId": "d3409107-dd64-4054-9cd1-cc405fc58928",
+          "verification": {
+            "contract": {
+              "enabled": true,
+              "modelSource": "inherit",
+              "route": {
+                "provider": "deepseek-account",
+                "model": "deepseek-flash",
+                "reasoningEffort": "high"
+              },
+              "preset": "coding",
+              "threshold": 0.65
+            },
+            "attempts": [],
+            "applicability": "goal-disabled"
+          },
+          "ownResult": "succeeded",
+          "summary": {
+            "text": "quiet",
+            "seq": 28
+          }
+        },
+        {
+          "id": "fcd9a063-90e0-49e4-977e-13e5e1b80e10",
+          "sessionId": "session-d6f4113c-7d57-4933-a303-d71322aa870e",
+          "startedAt": 1793930400216,
+          "endedAt": 1793930411280,
+          "result": "succeeded",
+          "runGroupId": "f3871770-4cba-4f5f-9d7a-4ab7c5b83763",
+          "verification": {
+            "contract": {
+              "enabled": true,
+              "modelSource": "inherit",
+              "route": {
+                "provider": "deepseek-official",
+                "model": "deepseek-flash",
+                "reasoningEffort": "high"
+              },
+              "preset": "coding",
+              "threshold": 0.65
+            },
+            "attempts": [],
+            "applicability": "goal-disabled"
+          },
+          "ownResult": "succeeded",
+          "summary": {
+            "text": "📸 <b>ammanielhintza.com — 1 new</b>\n\n✉️ <b>Message #45</b>\n• alex — john.johnson1824@gmx.com\n• “Your site is live — but there are no sales?  Potential customers may simply not be finding it in search. And when they do find it, they leave without getting in touch.  I'll review”\n\n⏳ Still pending, no contract: #50 Bethlehem Alemayehu, #49 Bethlehem Alemayehu",
+            "seq": 25
+          }
+        }
+      ],
+      "workspaceId": "e114b860-2049-4f37-b1c0-bcdc49dd284c",
+      "schedule": {
+        "enabled": true,
+        "nextRunAt": 1793977200000,
+        "lastTriggeredAt": 1793930400216,
+        "runCount": 16,
+        "skippedAt": 1793923554672,
+        "skippedReason": "missed",
+        "mode": "cron",
+        "cron": "0 9,20 * * *"
+      }
+    },
+    {
+      "id": "0dda5a4e-1082-468c-9d06-c97b1712e87f",
+      "title": "Book Todo — 9:00 AM (all 4 books)",
+      "description": "Daily 9:00 AM America/Chicago book todo for all 4 books (was a session-bound reminder in the fat Books session). Sends the brief to Telegram and appends to ideas/DAILY.md.",
+      "prompt": "DAILY BOOK TODO — 9:00 AM. Fresh run, no memory of earlier runs. Workspace: /Users/nakfaai/Developer/projects/Books\n\nSTEP 1 — Read the state of all 4 books (read-only; never edit a book file without Ammaniel's explicit OK):\n- \"/Users/nakfaai/Developer/projects/Books/Ethiopia's Stolen Name/TODO.md\"\n- /Users/nakfaai/Developer/projects/Books/King Ezana/PROJECT-STATE.md\n- /Users/nakfaai/Developer/projects/Books/Ethiopia-The-Only-Way-Out/PROJECT-STATE.md\n- /Users/nakfaai/Developer/projects/Books/PRE/todo.pages (or the head of RED_BOOK_PRE.md)\n- /Users/nakfaai/Developer/projects/ideas/projects/books/PLAN.md\n- tail of /Users/nakfaai/Developer/projects/ideas/DAILY.md (do not repeat yesterday's todo verbatim)\n\nSTEP 2 — Decide today's work: ONE primary deliverable that is finishable today (one chapter rewritten end to end, one section fact-checked against sources, one asset exported), plus ONE next small step for each of the other three books. Never write \"think about\", \"research\", or \"plan\".\n\nSTEP 3 — Compose the brief. Telegram HTML, NOT Markdown. Max 200 words. Exact structure:\n\n<b>📚 BOOK TODO — {Weekday, Mon D}</b>\n<b>Primary — finish today</b>\n{Book} — {one concrete deliverable}\n<b>Also today</b>\n<pre>\nStolen Name    {one next step}\nPRE            {one next step}\nOnly Way Out   {one next step}\nKing Ezana     {one next step}\n</pre>\n<b>Done when</b> {one measurable check}\n<b>Don't</b> {one anti-pattern: vague research, reformatting-only work, starting the wedding funnel, or skipping the ads track}\n\nSTEP 4 — Send it: printf '%s' \"$BRIEF\" | /Users/nakfaai/Developer/projects/ideas/tools/notify-telegram.sh --html\nIf sending fails, say so — never fail silently.\n\nSTEP 5 — Append the same brief as plain Markdown to /Users/nakfaai/Developer/projects/ideas/DAILY.md under `## YYYY-MM-DD`.\n\nSTEP 6 — Final message must BE the brief, then stop. Do not start the work itself.",
+      "status": "todo",
+      "createdAt": 1791958130238,
+      "updatedAt": 1793923554672,
+      "executions": [
+        {
+          "id": "529fafb9-3b0e-4169-83be-3a9c2ed2d981",
+          "sessionId": "session-9e9c536b-e81c-41f8-9ad2-03670f584670",
+          "startedAt": 1792072800675,
+          "endedAt": 1792072923207,
+          "result": "succeeded",
+          "runGroupId": "c3def63e-6389-4863-8ef9-3b81a9828624",
+          "verification": {
+            "contract": {
+              "enabled": true,
+              "modelSource": "inherit",
+              "route": {
+                "provider": "deepseek-official",
+                "model": "deepseek-flash",
+                "reasoningEffort": "high"
+              },
+              "preset": "coding",
+              "threshold": 0.65
+            },
+            "attempts": [],
+            "applicability": "goal-disabled"
+          },
+          "ownResult": "succeeded"
+        },
+        {
+          "id": "84a5b2ca-0b2a-48bb-9303-a7c4918998b4",
+          "startedAt": 1792245600143,
+          "endedAt": 1792245600215,
+          "result": "failed",
+          "error": "Cannot read properties of undefined (reading 'signal')",
+          "runGroupId": "4ea185de-0315-462b-923a-c8505c9e12c6",
+          "verification": {
+            "contract": {
+              "enabled": true,
+              "modelSource": "inherit",
+              "preset": "coding",
+              "threshold": 0.65
+            },
+            "attempts": [],
+            "applicability": "goal-disabled"
+          },
+          "ownResult": "failed",
+          "ownError": "Cannot read properties of undefined (reading 'signal')"
+        },
+        {
+          "id": "471645f0-e460-4445-bec4-774d6f53e021",
+          "sessionId": "session-79aad979-81f9-47de-869d-0b1a8071bdf3",
+          "startedAt": 1792936800627,
+          "endedAt": 1792936933678,
+          "result": "succeeded",
+          "runGroupId": "7710cfb7-6cc1-41c4-9223-22956c1b9db9",
+          "verification": {
+            "contract": {
+              "enabled": true,
+              "modelSource": "inherit",
+              "route": {
+                "provider": "deepseek-official",
+                "model": "deepseek-flash",
+                "reasoningEffort": "high"
+              },
+              "preset": "coding",
+              "threshold": 0.65
+            },
+            "attempts": [],
+            "applicability": "goal-disabled"
+          },
+          "ownResult": "succeeded",
+          "summary": {
+            "text": "<b>📚 BOOK TODO — Sunday, Oct 25</b>\n\n<b>Primary — finish today</b>\nBlack Cat, White Cat — write chapter 15, “The new world is here”, end to end in PROSE, about 1,000 words, sources [47]–[53] in the text.\n\n<b>Also today</b>\n<pre>\nStolen Name    three back pages: Thanks, About the Author, Further Reading\nPRE            check-epub the 16 Oct EN + TI EPUBs, record PASS\nOnly Way Out   mark up 20 of its 73 long sentences for your yes\nKing Ezana     Apple price 9.99 — file says unpriced since Oct 5\n</pre>\n\n<b>Done when</b> 15-the-new-world-is-here.md carries all seven source numbers and both text checkers exit 0.\n<b>Don't</b> Reopen the outline or reformat the plates in place of writing the chapter.",
+            "seq": 400
+          }
+        },
+        {
+          "id": "1cb40506-8aeb-4d32-9594-32eadebe51a9",
+          "sessionId": "session-00afdffc-7fb1-4084-9256-448686637333",
+          "startedAt": 1793023200019,
+          "endedAt": 1793023313754,
+          "result": "succeeded",
+          "runGroupId": "3c914aa0-c8b7-4b31-8033-971e68e3b2b8",
+          "verification": {
+            "contract": {
+              "enabled": true,
+              "modelSource": "inherit",
+              "route": {
+                "provider": "deepseek-official",
+                "model": "deepseek-flash",
+                "reasoningEffort": "high"
+              },
+              "preset": "coding",
+              "threshold": 0.65
+            },
+            "attempts": [],
+            "applicability": "goal-disabled"
+          },
+          "ownResult": "succeeded",
+          "summary": {
+            "text": "**📚 BOOK TODO — Monday, Oct 26**\n\n**Primary — finish today**\nMonarchy — close the 8 flagged items in sources.md: a real source URL and year for each, or both numbers stated as contested, written to FACT-CHECK-8.md.\n\n**Also today**\n```\nStolen Name    check-epub the manuscript and sample, record PASS in SESSION.md\nPRE            check-epub the 16 Oct English and Tigrinya EPUBs, write PRE/SESSION.md\nOnly Way Out   queue the four cut Extra heads for your yes\nKing Ezana     re-measure the shipped 154 pp interior against SESSION's numbers\n```\n\n**Done when** all 8 items in FACT-CHECK-8.md carry a URL and year, or a stated contested pair, and none says unverified.\n\n**Don't** Reread or reformat the manuscript in place of verifying the eight numbers.",
+            "seq": 292
+          }
+        },
+        {
+          "id": "e6763095-a5cc-4642-8212-5736d814a2fc",
+          "sessionId": "session-3487e4a0-a18f-4215-a34a-f50593d79a4d",
+          "startedAt": 1793282400111,
+          "endedAt": 1793282639921,
+          "result": "succeeded",
+          "runGroupId": "efd631c7-c376-425e-a71e-bba75e260ff5",
+          "verification": {
+            "contract": {
+              "enabled": true,
+              "modelSource": "inherit",
+              "route": {
+                "provider": "deepseek-account",
+                "model": "deepseek-flash",
+                "reasoningEffort": "high"
+              },
+              "preset": "coding",
+              "threshold": 0.65
+            },
+            "attempts": [],
+            "applicability": "goal-disabled"
+          },
+          "ownResult": "succeeded",
+          "summary": {
+            "text": "<b>📚 BOOK TODO — Thursday, Oct 29</b>\n<b>Primary — finish today</b>\nStolen Name — every king from 1270 on that chapters 00–11 date, checked against the 61-name appendix; each mismatch written to VERIFY.md with chapter, line and both years.\n<b>Also today</b>\n<pre>\nStolen Name    log the mismatch list in SESSION.md — change no sentence until your yes\nPRE            check-fragments both editions; open PRE/SESSION.md with exit codes and 76 / 45 pp\nOnly Way Out   list the 7 unspent ISBNs from WARSHA/ISBN-REGISTRY.md beside the KDP fields needing one\nKing Ezana     check Apple id6818711348 for review status and whether $9.99 is set; record it\n</pre>\n<b>Done when</b> every king in those chapters has an appendix row with the same years, and VERIFY.md lists nothing unexplained.\n<b>Don't</b> Rebuild the 196 pp pack or re-run the gates instead of finding the wrong year.",
+            "seq": 364
+          }
+        }
+      ],
+      "workspaceId": "b8a3b476-1df0-42c2-a19b-f9ee3d7f7e61",
+      "model": "deepseek-flash",
+      "schedule": {
+        "enabled": true,
+        "nextRunAt": 1793977200000,
+        "lastTriggeredAt": 1793282400111,
+        "runCount": 4,
+        "skippedAt": 1793923554672,
+        "skippedReason": "missed",
+        "mode": "cron",
+        "cron": "0 9 * * *"
+      }
+    },
+    {
+      "id": "258e7ec8-605f-4584-8241-8fba803f7144",
+      "title": "GeezEasy store check (Apple + Google)",
+      "description": "Daily 9:00 AM America/Chicago GeezEasy App Store + Google Play check (was a session-bound reminder in the fat GeezEasy session). Read-only check, handoff file rewrite, reports in <=6 lines.",
+      "prompt": "Daily GeezEasy store check. Do it read-only, then report to Ammaniel in <=6 lines: what changed since yesterday, and the ONE thing he must do.\n\n1) Handoff: read /Users/nakfaai/Developer/projects/ideas/state/geezeasy.md if it exists; rewrite it at the end (Last run / Result / In flight / Next / Blocked) and append one line to /Users/nakfaai/Developer/projects/ideas/state/LOG.md.\n\n2) Apple: in /Users/nakfaai/Developer/projects/GeezEasy run\n   python3 scripts/asc-api.py GET \"/v1/appStoreVersions/c132b037-e151-4094-9754-f84670839922\"\n   and .../relationships/build, and GET \"/v1/apps/6778180849/appStoreVersions\". Key is ~/.appstoreconnect/private_keys/AuthKey_DASF43QDRT.p8 (KEY_ID DASF43QDRT, ISSUER 0418454e-4e54-4fc7-a387-b3b2460fd5e8).\n   Watch: appStoreState (PREPARE_FOR_SUBMISSION / WAITING_FOR_REVIEW / IN_REVIEW / REJECTED / READY_FOR_SALE), attached build, and any new review message. The last version reviewed was 1.6.10 (build 87, rejected Oct 7 for guideline 3.1.1 promo codes and 3.1.2 EULA link) — 1.6.10 build 90 with the fixes is uploaded and attached.\n   NEVER submit to App Review. Only Ammaniel presses Submit/Resubmit.\n\n3) Google Play: use the google-play MCP tools for com.geezeasy.app (app id 4972776090310301454) — edits_insert then tracks_list (production), and read the pending submission state. On Oct 11 Ammaniel sent these 4 changes for review: Production 1.6.10 (versionCode 33) full rollout, +177 countries/regions, rest of world, new feature graphic. Check whether the submission is still in review, published, or rejected, and whether the public page https://play.google.com/store/apps/details?id=com.geezeasy.app is live yet.\n   Google Play refuses API submission for this account: if changes ever need sending for review, Ammaniel must press it in https://play.google.com/console/u/1/developers/6647209531247794023/app/4972776090310301454/publishing — never try to fake a click.\n\n4) If a human click is needed, give it as a \"🎨 AMMANIEL TODO\" block with the exact URL and button label. Reply in Ammaniel's language (English), short, numbers first.",
+      "status": "todo",
+      "createdAt": 1791958130248,
+      "updatedAt": 1793923554672,
+      "executions": [
+        {
+          "id": "c09d48ab-6bf6-4741-97fc-20b5cf98c556",
+          "sessionId": "session-1c8d233b-b9a2-401f-89b6-36d2b5e9839e",
+          "startedAt": 1792072800675,
+          "endedAt": 1792072938210,
+          "result": "succeeded",
+          "runGroupId": "718c89dd-2ab9-4fc1-b700-918ef2283521",
+          "verification": {
+            "contract": {
+              "enabled": true,
+              "modelSource": "inherit",
+              "route": {
+                "provider": "deepseek-official",
+                "model": "deepseek-flash",
+                "reasoningEffort": "high"
+              },
+              "preset": "coding",
+              "threshold": 0.65
+            },
+            "attempts": [],
+            "applicability": "goal-disabled"
+          },
+          "ownResult": "succeeded"
+        },
+        {
+          "id": "8b6f8901-4519-44c7-8f78-71971490dd9a",
+          "startedAt": 1792245600143,
+          "endedAt": 1792245600229,
+          "result": "failed",
+          "error": "Cannot read properties of undefined (reading 'signal')",
+          "runGroupId": "2aa72d37-5313-499e-bde9-f7d7c3728f92",
+          "verification": {
+            "contract": {
+              "enabled": true,
+              "modelSource": "inherit",
+              "preset": "coding",
+              "threshold": 0.65
+            },
+            "attempts": [],
+            "applicability": "goal-disabled"
+          },
+          "ownResult": "failed",
+          "ownError": "Cannot read properties of undefined (reading 'signal')"
+        },
+        {
+          "id": "50f3dbb2-fd48-4a71-8271-838887527e04",
+          "sessionId": "session-cd34c78c-bffd-4cd7-95db-60a752c93751",
+          "startedAt": 1792936800627,
+          "endedAt": 1792937383701,
+          "result": "succeeded",
+          "runGroupId": "44caba7e-043a-403a-b5c4-0a3c5f64dbca",
+          "verification": {
+            "contract": {
+              "enabled": true,
+              "modelSource": "inherit",
+              "route": {
+                "provider": "deepseek-official",
+                "model": "deepseek-flash",
+                "reasoningEffort": "high"
+              },
+              "preset": "coding",
+              "threshold": 0.65
+            },
+            "attempts": [],
+            "applicability": "goal-disabled"
+          },
+          "ownResult": "succeeded",
+          "summary": {
+            "text": "🔵 Nothing changed in 5 days; both stores live, no clicks needed.\n\n✅ Apple: 1.6.10 build 93 live, 0 reviews, nothing pending.\n\n✅ Play: 1.6.10 vc34 published, 177 countries, 10+ installs, 0 reviews.\n\n🔴📣🔴📣 Which daily ad budget for the first campaign?\n\n🟢 a. $10–15/day  ·  b. $20–30/day  ·  c. $50/day",
+            "seq": 421
+          }
+        },
+        {
+          "id": "ad494973-f972-4b13-a681-8652bf39b7cc",
+          "sessionId": "session-86c14f99-e79b-4f56-9fe1-06893cd1c803",
+          "startedAt": 1793023200019,
+          "endedAt": 1793023418821,
+          "result": "succeeded",
+          "runGroupId": "98544cb2-0835-48b6-8182-0db0dd22c26b",
+          "verification": {
+            "contract": {
+              "enabled": true,
+              "modelSource": "inherit",
+              "route": {
+                "provider": "deepseek-official",
+                "model": "deepseek-flash",
+                "reasoningEffort": "high"
+              },
+              "preset": "coding",
+              "threshold": 0.65
+            },
+            "attempts": [],
+            "applicability": "goal-disabled"
+          },
+          "ownResult": "succeeded",
+          "summary": {
+            "text": "🔵 No change in 24h: Apple 1.6.10 (93) live, Play 1.6.10 (34) live, 0 reviews on both.\n\n🔵 Stores need no clicks today: Play page 200, 177 countries + rest of world, 10+ downloads.\n\n🔵 Build 95 and the gift IAP sit ready for the next version, nothing due today.\n\n🔴📣🔴📣 Daily ad budget still unanswered, 6 days now — that is the only blocker.\n\n🟢 a. $5 a day (my pick) · b. $10 a day · c. $20 a day · d. hold this week\n\nAnswer with a letter; nothing else needed from you.",
+            "seq": 188
+          }
+        },
+        {
+          "id": "2229e3fb-5e36-4d60-b4bd-f6912c4c5dd3",
+          "sessionId": "session-f89070f9-5409-4412-8d0f-63e601b94e2b",
+          "startedAt": 1793282400111,
+          "endedAt": 1793282619839,
+          "result": "succeeded",
+          "runGroupId": "6ef93972-76e6-4726-a375-d7fb2db80f99",
+          "verification": {
+            "contract": {
+              "enabled": true,
+              "modelSource": "inherit",
+              "route": {
+                "provider": "deepseek-account",
+                "model": "deepseek-flash",
+                "reasoningEffort": "high"
+              },
+              "preset": "coding",
+              "threshold": 0.65
+            },
+            "attempts": [],
+            "applicability": "goal-disabled"
+          },
+          "ownResult": "succeeded",
+          "summary": {
+            "text": "🔵 Both stores live, nothing changed since Oct 26 — no store click needed.\n\n✅ Apple 1.6.10 build 93 live, page 200, 0 reviews, nothing in review.\n\n✅ Play 1.6.10 vc34 published, 177 countries, page 200, 0 reviews, nothing pending.\n\n⚪ Gift IAP stuck: geezeasy_gift_12m not submitted, build 95 still unattached.\n\n🔴📣🔴📣 One thing: ad budget, day 9. 🟢 a. $10/day · b. $15 · c. $20 · d. not yet",
+            "seq": 166
+          }
+        }
+      ],
+      "workspaceId": "b8a3b476-1df0-42c2-a19b-f9ee3d7f7e61",
+      "model": "deepseek-flash",
+      "schedule": {
+        "enabled": true,
+        "nextRunAt": 1793977200000,
+        "lastTriggeredAt": 1793282400111,
+        "runCount": 4,
+        "skippedAt": 1793923554672,
+        "skippedReason": "missed",
+        "mode": "cron",
+        "cron": "0 9 * * *"
+      }
+    }
+  ],
+  "scheduler": {
+    "timeZone": "America/Chicago",
+    "ledgerId": "3c3dd8a8-1dcd-4160-b2e1-a9fc4341fc57",
+    "lastTickAt": 1793930400216
+  },
+  "recentRequests": [
+    {
+      "requestId": "47fb866b-94ad-4344-bc02-5f3831027b9c",
+      "fingerprint": "a5dc7f14f54da3359b575de6cc421835ed7ada41564917902914c0850f105c70"
+    },
+    {
+      "requestId": "4ad0d7fb-c72e-4d2d-8933-0c8a6fd33de9",
+      "fingerprint": "93ae4b28bbffbdfad5e0006e6bdd94abecc251fde702e6a8c3ac4c8679ad06b4"
+    },
+    {
+      "requestId": "dae20bf1-2b5b-4af2-90ea-f32236a8aff7",
+      "fingerprint": "a0ff424a2a7e82250b0db5989b5bcad0c1b5b2c4f74ecd733a2f1728a71006b3"
+    },
+    {
+      "requestId": "4fdca146-ff02-48a6-886a-7f3e0372bf07",
+      "fingerprint": "33769d3789a4fbdaeb828566cedd34ca653435e195eb7ff61831d8b96811ac8b"
+    }
+  ]
+}

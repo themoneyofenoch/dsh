@@ -1,0 +1,10 @@
+{
+  "id": "9b7a5b69-b3d0-49bf-a709-75364b40dd21",
+  "requestId": "a20b0759-f327-413f-a2e1-885789b28618",
+  "state": "failed",
+  "message": "install-failed",
+  "targetVersion": "4.19.2",
+  "previousVersion": "4.19.1",
+  "startedAt": 1789089662142,
+  "updatedAt": 1789089663808
+}

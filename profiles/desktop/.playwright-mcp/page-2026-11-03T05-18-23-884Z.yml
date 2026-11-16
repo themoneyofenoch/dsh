@@ -1,0 +1,28 @@
+- generic [ref=e2]:
+  - button "Skip splash" [ref=e3] [cursor=pointer]:
+    - generic: 💜
+    - generic: ⚖️
+    - generic: 💍
+    - generic: 🌸
+    - generic: ✨
+    - generic: 🤝
+    - generic: 🕊️
+    - generic: ☕
+    - img "Kalkidan" [ref=e4]
+    - heading "KALKIDAN" [level=1] [ref=e5]
+    - paragraph [ref=e6]: Match with intention. Love with promise.
+  - generic [ref=e11]:
+    - img "KALKIDAN" [ref=e13]
+    - heading "KALKIDAN" [level=1] [ref=e17]
+    - generic [ref=e18]:
+      - generic [ref=e19]:
+        - img "Kalkidan logo" [ref=e21]
+        - button "Continue with Apple" [ref=e22]:
+          - img "Apple logo" [ref=e23]
+          - text: Continue with Apple
+        - button "More options" [ref=e25]
+      - paragraph [ref=e29]:
+        - text: By signing up you agree to the
+        - button "Terms" [ref=e30]
+        - text: "&"
+        - button "Privacy Policy" [ref=e31]

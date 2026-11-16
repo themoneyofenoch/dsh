@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# html-to-png <file.html> <out.png> [--width 1080] [--sharp 2]
+# Renders a local HTML page to ONE tall PNG with headless Chromium.
+set -euo pipefail
+HTML="${1:?usage: html-to-png <file.html> <out.png> [--width N] [--sharp N]}"
+OUT="${2:?usage: html-to-png <file.html> <out.png> [--width N] [--sharp N]}"
+WIDTH=1080; SHARP=2
+shift 2
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --width) WIDTH="$2"; shift 2;;
+    --sharp) SHARP="$2"; shift 2;;
+    *) echo "html-to-png: unknown option $1" >&2; exit 2;;
+  esac
+done
+[ -f "$HTML" ] || { echo "html-to-png: no such file: $HTML" >&2; exit 1; }
+HABS=$(cd "$(dirname "$HTML")" && pwd)/$(basename "$HTML")
+OABS=$(cd "$(dirname "$OUT")" && pwd)/$(basename "$OUT")
+NODE_PATH=/opt/homebrew/lib/node_modules node - "$HABS" "$OABS" "$WIDTH" "$SHARP" <<'JS'
+const { chromium } = require('playwright');
+(async () => {
+  const [file, out, width, sharp] = process.argv.slice(2);
+  const browser = await chromium.launch();
+  const page = await browser.newPage({
+    viewport: { width: Number(width), height: 900 },
+    deviceScaleFactor: Number(sharp),
+  });
+  await page.goto('file://' + file, { waitUntil: 'load' });
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: out, fullPage: true });
+  await browser.close();
+  console.log('html-to-png: wrote ' + out);
+})().catch(e => { console.error('html-to-png: ' + e.message); process.exit(1); });
+JS
+[ -s "$OUT" ] || { echo "html-to-png: no picture written" >&2; exit 1; }

@@ -225,3 +225,17 @@ large-block read before forming any theory about what is wrong with it.
 - Check `.gitignore` for the app folder *before* blaming CI: two builds were spent re-writing a script that was already correct.
 - Say "the product in your window is Latindance's" the moment the commit shas do not match the app — I said it late and it cost hours of him clicking the wrong window.
 
+
+## 2026-11-09 — DS Bot slow: one core pinned, 3–4 s send, Local agents page never loading
+
+- **What we saw:** DS Bot with the Bot plugin on pinned one core (~100%) and 1–2 GB, every chat send took 3–4 s, and Settings → Local agents / Models crawled or did not load. With the Bot plugin off the same app was fast.
+- **What it was not:** the big Manager chat (1.3 MB — a fresh chat changed nothing), Telegram sockets (3 open), the Bits state file (no rewrite loop), the old dsh-im plugin, or ds-harness-remote. Removing all of them changed nothing.
+- **What it was:** the ds-bot **0.3.2 client bundle**. Upstream fixed that page in PR #1242 ("Polish the Local agents settings page"), merged into the `dev` branch — not released on npm. Installing the dev build (clone `-b dev`, `pnpm add file:/Users/nakfaai/dsbot-dev`) made the page load fast and the send instant.
+- **Also true:** `dsh-market` had auto-updated ds-bot (0.3.0 on 6 Nov, 0.3.1 on 7 Nov) and kept `ds-bot` in its own `disabled` list in `.dsh-market/state.json`, so every start it removed ds-bot from `dsh.profile.bundles` and hot-unmounted it. Fix: take ds-bot off that list and put it back in the bundles.
+- **Rollback:** `pnpm add ds-bot@0.3.2` (a `file:` dev pin stays until changed). Back up `package.json`, `pnpm-lock.yaml`, `cordis.patch.yml` and `.dsh-market/state.json` before every one of these edits.
+- **Do not** downgrade below 0.3.x: 0.2.6 throws `Cannot read properties of undefined (reading 'filter')` on current Bot data.
+
+## DSH Desktop crash loop "Web authentication failed" — stale dsh-auth cookie pileup (2026-11-09)
+- What happened: DeepSeek Harness 0.2.2-rc.1 crashed on every launch ("desktop welcome: Web authentication failed"). Each launch mints a `dsh-auth-{sha256(host:port)}` cookie (20-day life) for a random port; cookies are port-agnostic, so Chromium's net.fetch sent ALL accumulated cookies (71 of them = 16,186-byte Cookie header) → Node host's 16 KB HTTP header limit → HPE_HEADER_OVERFLOW (431) → `connectDesktopWelcome` sees non-2xx → fatal. Plain Node fetch (no cookies) succeeded, which is why only the Chromium-side handshake died.
+- Fix: quit app → `sqlite3 "$HOME/Library/Application Support/@deepseek-ai/dsh-desktop/Cookies" "DELETE FROM cookies WHERE name LIKE 'dsh-auth-%'; VACUUM;"` → relaunch. Verified: host listening, fresh cookie minted, no new crash logs.
+- Recurrence: ~1-2 cookies per launch → the pileup returns in weeks of daily use unless DeepSeek ships cleanup (upstream bug worth reporting). Backup of pre-fix jar kept at `Cookies.bak-20261109`.

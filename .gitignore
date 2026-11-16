@@ -47,3 +47,9 @@ profiles/*/.plugin-manager/
 .dsh-remote-install-id
 mic-hotkey-*.json
 mic-hotkey-debug.log
+
+# Secrets and heavy local data (added 2026-11-15)
+secrets/
+models/
+*.env
+*.env.*

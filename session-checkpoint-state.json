@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "sessions": {
+    "session-2a72c5d4-05a2-447c-b5ee-38079fafbc9e": {
+      "lastTime": 1790537492818,
+      "checkpointedAt": 1790618745979
+    },
+    "session-a8ab3ec0-d3f6-4012-8e79-23d37a127aa4": {
+      "lastTime": 1790529816690,
+      "checkpointedAt": 1790618746020
+    }
+  }
+}

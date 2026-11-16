@@ -1,0 +1,22 @@
+{
+  "image": {
+    "source": "http",
+    "baseUrl": "",
+    "model": "",
+    "apiKey": "",
+    "size": "1536x1024",
+    "quality": "",
+    "toolSize": "1536x1024",
+    "toolQuality": "",
+    "extra": ""
+  },
+  "assistant": {
+    "provider": "deepseek-official",
+    "model": "deepseek-flash"
+  },
+  "voice": "",
+  "exportDir": "",
+  "imageCount": 2,
+  "shotCount": 6,
+  "language": "auto"
+}

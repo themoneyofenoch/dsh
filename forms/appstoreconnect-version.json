@@ -1,0 +1,23 @@
+{
+  "_page": "App Store Connect > app > Distribution > iOS version (in flight)",
+  "_url": "https://appstoreconnect.apple.com/apps/<APP_ID>/distribution/ios/version/inflight",
+  "_note": "Fill the empty values, then: ~/.dsh/bin/safari fill --file ~/.dsh/forms/appstoreconnect-version.json --match <APP_ID> --dry-run",
+  "fields": [
+    {"find": {"selector": "#versionString"},   "value": ""},
+    {"find": {"selector": "#promotionalText"}, "value": ""},
+    {"find": {"selector": "#description"},     "value": ""},
+    {"find": {"selector": "#keywords"},        "value": ""},
+    {"find": {"selector": "#supportUrl"},      "value": ""},
+    {"find": {"selector": "#marketingUrl"},    "value": ""},
+    {"find": {"selector": "#copyright"},       "value": ""}
+  ],
+  "_review_only": [
+    {"find": {"selector": "#demoAccountName"},     "value": ""},
+    {"find": {"selector": "#demoAccountPassword"}, "value": ""},
+    {"find": {"selector": "#contactFirstName"},    "value": ""},
+    {"find": {"selector": "#contactLastName"},     "value": ""},
+    {"find": {"selector": "#contactPhone"},        "value": ""},
+    {"find": {"selector": "#contactEmail"},        "value": ""},
+    {"find": {"selector": "#notes"},               "value": ""}
+  ]
+}

@@ -1,0 +1,35 @@
+#!/usr/bin/env node
+// App Store Connect API helper. Usage:
+//   asc token                      print a 20-min JWT
+//   asc GET /v1/apps?limit=5       call the API, prints JSON
+//   asc POST /v1/... '{json body}' call with a body
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+const KID = process.env.ASC_KEY_ID || 'DASF43QDRT';
+const ISS = process.env.ASC_ISSUER || '0418454e-4e54-4fc7-a387-b3b2460fd5e8';
+const KEYPATH = process.env.ASC_KEY_PATH || '/Users/nakfaai/Developer/private_keys/AuthKey_' + KID + '.p8';
+const b64 = (b) => Buffer.from(b).toString('base64url');
+export function token() {
+  const key = fs.readFileSync(KEYPATH, 'utf8');
+  const now = Math.floor(Date.now() / 1000);
+  const head = b64(JSON.stringify({ alg: 'ES256', kid: KID, typ: 'JWT' }));
+  const body = b64(JSON.stringify({ iss: ISS, iat: now, exp: now + 1200, aud: 'appstoreconnect-v1' }));
+  const sig = crypto.createSign('SHA256').update(head + '.' + body).sign({ key, dsaEncoding: 'ieee-p1363' });
+  return head + '.' + body + '.' + sig.toString('base64url');
+}
+let [cmd, path, body] = process.argv.slice(2);
+if (cmd && cmd.startsWith('/')) { body = path; path = cmd; cmd = 'GET'; }
+if (cmd === 'token') { console.log(token()); process.exit(0); }
+if (!cmd) { console.error('usage: asc token | asc GET|POST /v1/path [json]'); process.exit(2); }
+if (!path || !path.startsWith('/')) {
+  console.error('usage: asc token | asc GET|POST /v1/path [json]  (path must start with /v1/)');
+  process.exit(2);
+}
+const res = await fetch('https://api.appstoreconnect.apple.com' + path, {
+  method: cmd.toUpperCase(),
+  headers: { Authorization: 'Bearer ' + token(), 'Content-Type': 'application/json' },
+  body: body || undefined,
+});
+const txt = await res.text();
+if (!res.ok) { console.error('HTTP ' + res.status + ' ' + txt.slice(0, 800)); process.exit(1); }
+try { console.log(JSON.stringify(JSON.parse(txt), null, 1)); } catch { console.log(txt); }

@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# tg-send — send a message to Ammaniel's Telegram DM (@dsammanbot).
+#
+# Usage:
+#   tg-send "text"
+#   printf 'text\n' | tg-send
+#   tg-send --html "<b>bold</b>"     (Telegram HTML: <b> <i> <code> <pre> <a href>)
+#   tg-send --silent "text"          (no notification sound)
+#
+# The bot token is read from the DSH credentials store named by the
+# dsh-telegram integration config — never hardcoded here.
+set -euo pipefail
+
+CONF="$HOME/.dsh/integrations/dsh-telegram/config.json"
+CREDS="$HOME/.dsh/.credentials.yaml"
+CHAT_ID="${TELEGRAM_CHAT_ID:-1831717928}"
+
+PARSE_MODE=""
+SILENT=""
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --html)   PARSE_MODE="HTML"; shift ;;
+    --silent) SILENT="true"; shift ;;
+    --)       shift; break ;;
+    *)        break ;;
+  esac
+done
+
+if [ ! -f "$CONF" ]; then
+  echo "tg-send: no dsh-telegram config at $CONF" >&2
+  exit 1
+fi
+
+REF=$(python3 - "$CONF" <<'PY'
+import json,sys
+d=json.load(open(sys.argv[1]))
+bots=d.get("bots") or []
+print(bots[0]["tokenRef"] if bots else "")
+PY
+)
+if [ -z "$REF" ]; then
+  echo "tg-send: no bot registered in $CONF" >&2
+  exit 1
+fi
+
+TOKEN=$(grep -E "^[[:space:]]+${REF}:" "$CREDS" | sed -E 's/^[^:]+:[[:space:]]*//' | tr -d '"'\'' \r')
+if [ -z "$TOKEN" ]; then
+  echo "tg-send: token $REF not found in $CREDS" >&2
+  exit 1
+fi
+
+if [ "$#" -gt 0 ]; then
+  TEXT="$*"
+else
+  TEXT="$(cat)"
+fi
+if [ -z "$TEXT" ]; then
+  echo "tg-send: empty message" >&2
+  exit 1
+fi
+
+TEXT="${TEXT:0:4000}"
+
+ARGS=(-sS -m 25 -X POST "https://api.telegram.org/bot${TOKEN}/sendMessage"
+      -d "chat_id=${CHAT_ID}"
+      -d "disable_web_page_preview=true"
+      --data-urlencode "text=${TEXT}")
+[ -n "$PARSE_MODE" ] && ARGS+=(-d "parse_mode=${PARSE_MODE}")
+[ -n "$SILENT" ] && ARGS+=(-d "disable_notification=true")
+
+curl "${ARGS[@]}" | python3 -c 'import sys,json
+d=json.load(sys.stdin)
+if d.get("ok"):
+    print("tg-send: sent")
+else:
+    print("tg-send: telegram error:", d.get("description")); sys.exit(1)'

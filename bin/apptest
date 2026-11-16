@@ -1,60 +1,82 @@
 #!/usr/bin/env python3
-"""apptest — one command that runs every app's own test suite.
+"""apptest — run one app's checks and print ONE line.
 
-  apptest                 run all apps in the plan
-  apptest netbrew pixwee  run only the named apps
-  apptest --list          show the plan
-  apptest --dry           show what would run, run nothing
+  apptest kalkidan           the automated checks + the phone bench
+  apptest --bench kalkidan   only the phone bench
+  apptest --list             show the apps that have a config
+  apptest --dry kalkidan     show the commands, run nothing
 
-Plan lives in ~/.dsh/apptests/plans.json. Each app entry:
-  name, dir, cmd, [prep], [serve {cmd,url,wait}], [timeout], [report]
+Checks, in this order, stopping at the first break:
+  1. unit tests    the app's own suite — pass/fail counts
+  2. type check    one command — exit code
+  3. build match   the file the app really serves equals the built source,
+                   byte for byte — a stale bundle is a failure
+  4. screenshots   key screens rendered with no phone on a fresh browser
+                   profile, compared with the pictures committed in the repo —
+                   names the screen that changed
+  5. bench         the app booted on a fresh empty data folder, walked with the
+                   phone (open → sign in → the one action → result), the same
+                   four pictures every time: sign-in, home, the room or gallery,
+                   settings. Every process stopped at the end, also on failure.
 
-Every run writes its logs and a summary to
-/Users/nakfaai/output/apptest/<stamp>/ (outside .dsh so links open).
-Exit code 0 when every app passed, 1 otherwise.
+Config: ~/.dsh/apptests/<app>.json.
+Logs, diffs and pictures: /Users/nakfaai/output/<app>-e2e/.
+Exit code 0 only when every check passes.
 """
 import json
 import os
 import re
+import shutil
 import signal
-import socket
 import subprocess
 import sys
 import time
-from datetime import datetime
-from urllib.parse import urlparse
+import xml.etree.ElementTree as ET
 
-PLANS = os.path.expanduser("~/.dsh/apptests/plans.json")
-ENV = dict(os.environ, CI="1")  # CI=1 => Playwright starts its own server, never reuses a leftover one
-OUTROOT = "/Users/nakfaai/output/apptest"
-
-
-def load():
-    with open(PLANS) as f:
-        return json.load(f)
+HOME = os.path.expanduser("~")
+CONFDIR = os.path.join(HOME, ".dsh", "apptests")
+ADB = os.path.join(HOME, "Library/Android/sdk/platform-tools/adb")
+EMULATOR = os.path.join(HOME, "Library/Android/sdk/emulator/emulator")
+ENV = dict(os.environ, CI="1")  # Playwright starts its own server, never a stale one
 
 
-def port_open(url, timeout=1.0):
-    u = urlparse(url)
-    host = u.hostname or "127.0.0.1"
-    port = u.port or (443 if u.scheme == "https" else 80)
+# ── config ────────────────────────────────────────────────────────────────
+def configs():
+    out = {}
+    if os.path.isdir(CONFDIR):
+        for name in sorted(os.listdir(CONFDIR)):
+            if name.endswith(".json"):
+                with open(os.path.join(CONFDIR, name)) as f:
+                    cfg = json.load(f)
+                out[cfg.get("app", name[:-5])] = cfg
+    return out
+
+
+# ── shell helper ──────────────────────────────────────────────────────────
+def run(cmd, cwd, timeout, log):
+    started = time.time()
     try:
-        with socket.create_connection((host, port), timeout=timeout):
-            return True
-    except OSError:
-        return False
+        p = subprocess.run(cmd, shell=True, cwd=cwd, stdout=subprocess.PIPE,
+                           stderr=subprocess.STDOUT, text=True, timeout=timeout, env=ENV)
+        text, rc = p.stdout, p.returncode
+    except subprocess.TimeoutExpired as e:
+        text = (e.stdout or "") if isinstance(e.stdout, str) else ""
+        text += f"\n[apptest] timed out after {timeout}s"
+        rc = 124
+    log.append(f"$ {cmd}   (rc={rc}, {time.time() - started:.1f}s)")
+    log.append(text)
+    return rc, text
 
 
 def free_ports(ports):
-    """Stop a leftover dev server on one of our ports; it serves a stale build."""
+    """A leftover server on our port serves a stale build — stop it."""
     for port in ports or []:
         try:
             pids = subprocess.run(["lsof", "-tiTCP:%d" % port, "-sTCP:LISTEN"],
-                                  stdout=subprocess.PIPE, text=True).stdout.split()
-        except OSError:
+                                  stdout=subprocess.PIPE, text=True, timeout=20).stdout.split()
+        except (OSError, subprocess.TimeoutExpired):
             pids = []
         for pid in pids:
-            print(f"  freeing port {port} (leftover server pid {pid})")
             try:
                 os.kill(int(pid), signal.SIGTERM)
             except (OSError, ValueError):
@@ -63,141 +85,481 @@ def free_ports(ports):
             time.sleep(2)
 
 
-def wait_port(url, seconds):
+# ── phone bench ───────────────────────────────────────────────────────────
+def adb(serial, *args, timeout=90):
+    return subprocess.run([ADB, "-s", serial, *args], stdout=subprocess.PIPE,
+                          stderr=subprocess.STDOUT, text=True, timeout=timeout)
+
+
+def device_serial(name):
+    """An adb serial for an AVD name or serial — boots the AVD when needed."""
+    try:
+        out = subprocess.run([ADB, "devices"], stdout=subprocess.PIPE, text=True, timeout=20).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        out = ""
+    online = [ln.split()[0] for ln in out.splitlines()[1:] if "\tdevice" in ln]
+    if name in online:
+        return name
+    for serial in online:
+        got = adb(serial, "shell", "getprop", "ro.boot.qemu.avd_name").stdout.strip()
+        if got == name:
+            return serial
+    if not name.startswith("emulator-") and os.path.exists(EMULATOR):
+        subprocess.Popen([EMULATOR, "-avd", name, "-no-window", "-no-audio",
+                          "-no-boot-anim", "-no-snapshot"],
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        for _ in range(120):
+            time.sleep(2)
+            try:
+                out = subprocess.run([ADB, "devices"], stdout=subprocess.PIPE, text=True, timeout=20).stdout
+            except (OSError, subprocess.TimeoutExpired):
+                continue
+            for line in out.splitlines()[1:]:
+                if line.startswith("emulator-") and "\tdevice" in line:
+                    serial = line.split()[0]
+                    if adb(serial, "shell", "getprop", "sys.boot_completed").stdout.strip() == "1":
+                        return serial
+    return None
+
+
+def ocr_bin():
+    base = os.path.join(HOME, "Library/Caches/dsh-android/bin/ocr")
+    if not os.path.isdir(base):
+        return None
+    for name in sorted(os.listdir(base), reverse=True):
+        path = os.path.join(base, name, "ocr")
+        if os.path.exists(path):
+            return path
+    return None
+
+
+def ocr_items(serial):
+    png = subprocess.run([ADB, "-s", serial, "exec-out", "screencap", "-p"],
+                         stdout=subprocess.PIPE, timeout=60).stdout
+    if len(png) < 5000:
+        return []
+    import tempfile
+    with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as f:
+        f.write(png)
+        path = f.name
+    try:
+        out = subprocess.run([ocr_bin(), path], stdout=subprocess.PIPE,
+                             stderr=subprocess.DEVNULL, text=True, timeout=60).stdout
+        return json.loads(out).get("items", [])
+    except (OSError, ValueError):
+        return []
+    finally:
+        try:
+            os.unlink(path)
+        except OSError:
+            pass
+
+
+def ocr_find(items, text):
+    want = text.strip().lower()
+    for it in items:
+        if it.get("text", "").strip().lower() == want:
+            return it
+    for it in items:
+        if want in it.get("text", "").lower():
+            return it
+    return None
+
+
+def ocr_wait(serial, text, seconds=45):
     end = time.time() + seconds
     while time.time() < end:
-        if port_open(url):
+        if ocr_find(ocr_items(serial), text):
             return True
-        time.sleep(1)
+        time.sleep(1.2)
     return False
 
 
-def counts(text):
-    p = f = 0
-    m = re.findall(r"(\d+) passed", text)
-    if m:
-        p = int(m[-1])
-    m = re.findall(r"(\d+) failed", text)
-    if m:
-        f = int(m[-1])
-    return p, f
+def ocr_tap(serial, text, seconds=25):
+    """Find the text, let the screen settle, re-find it, then tap — an entry
+    animation swallows a tap that lands while the screen is still moving."""
+    end = time.time() + seconds
+    while time.time() < end:
+        it = ocr_find(ocr_items(serial), text)
+        if it:
+            time.sleep(1.5)
+            it = ocr_find(ocr_items(serial), text) or it
+            adb(serial, "shell", "input", "tap", str(it["x"] + it["w"] // 2),
+                str(it["y"] + it["h"] // 2))
+            return True
+        time.sleep(1.2)
+    return False
 
 
-def run_one(plan, stamp, dry=False):
-    app = plan.get("app") or plan["name"].lower()
-    name = plan["name"]
-    outdir = os.path.join(OUTROOT, stamp)
-    os.makedirs(outdir, exist_ok=True)
-    logpath = os.path.join(outdir, app + ".log")
-    t0 = time.time()
-    lines = []
-    serve = None
-    ok = False
-    detail = ""
+def ui_xml(serial):
+    adb(serial, "shell", "uiautomator", "dump", "/sdcard/apptest-ui.xml", timeout=60)
+    return adb(serial, "shell", "cat", "/sdcard/apptest-ui.xml").stdout
 
-    if dry:
-        print(f"  {app}: dir={plan['dir']} cmd={plan['cmd']}")
-        return True, "dry", 0.0, ""
 
+def find_node(xml, text=None, rid=None):
     try:
-        free_ports(plan.get("ports"))
+        root = ET.fromstring(xml)
+    except ET.ParseError:
+        return None
+    nodes = list(root.iter("node"))
+    if text is not None:
+        exact = [n for n in nodes if (n.get("text") or "").strip().lower() == text.strip().lower()]
+        if exact:
+            return exact[0]
+        for n in nodes:
+            if text.lower() in (n.get("text") or "").lower():
+                return n
+    if rid is not None:
+        for n in nodes:
+            if rid in (n.get("resource-id") or ""):
+                return n
+    return None
 
-        if plan.get("prep"):
-            lines.append("$ prep " + plan["prep"])
-            r = subprocess.run(
-                plan["prep"], shell=True, cwd=plan["dir"],
-                stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                text=True, timeout=plan.get("prepTimeout", 600), env=ENV,
-            )
-            lines.append(r.stdout[-3000:])
-            if r.returncode != 0:
-                detail = "prep failed"
-                raise RuntimeError(detail)
 
-        sv = plan.get("serve")
-        if sv:
-            lines.append("$ serve " + sv["cmd"])
-            serve = subprocess.Popen(
-                sv["cmd"], shell=True, cwd=sv.get("cwd", plan["dir"]),
-                stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                text=True, start_new_session=True, env=ENV,
-            )
-            if not wait_port(sv["url"], sv.get("wait", 90)):
-                detail = f"server never answered on {sv['url']}"
-                raise RuntimeError(detail)
-            time.sleep(2)
+def big_buttons(xml):
+    """Large unlabelled buttons — a picture-choice circle has no text."""
+    try:
+        root = ET.fromstring(xml)
+    except ET.ParseError:
+        return []
+    out = []
+    for n in root.iter("node"):
+        if n.get("class") != "android.widget.Button" or (n.get("text") or "").strip():
+            continue
+        m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", n.get("bounds") or "")
+        if not m:
+            continue
+        x1, y1, x2, y2 = map(int, m.groups())
+        if (x2 - x1) > 250 and (y2 - y1) > 250:
+            out.append(((x1 + x2) // 2, (y1 + y2) // 2))
+    return sorted(out)
 
-        lines.append("$ " + plan["cmd"])
-        r = subprocess.run(
-            plan["cmd"], shell=True, cwd=plan["dir"],
-            stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-            text=True, timeout=plan.get("timeout", 1200), env=ENV,
-        )
-        lines.append(r.stdout[-8000:])
-        with open(logpath + ".full", "w") as ff:
-            ff.write(r.stdout)
-        passed, failed = counts(r.stdout)
-        ok = r.returncode == 0
-        detail = f"{passed} passed, {failed} failed" if (passed or failed) else (
-            "exit 0" if ok else f"exit {r.returncode}")
-    except subprocess.TimeoutExpired:
-        detail = "timed out"
-        lines.append("TIMEOUT")
-    except Exception as e:  # noqa: BLE001
-        detail = detail or str(e)
-        lines.append("ERROR " + str(e))
+
+def center(node):
+    m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.get("bounds") or "")
+    if not m:
+        return None
+    x1, y1, x2, y2 = map(int, m.groups())
+    return (x1 + x2) // 2, (y1 + y2) // 2
+
+
+def wait_text(serial, text, seconds=45):
+    end = time.time() + seconds
+    while time.time() < end:
+        if find_node(ui_xml(serial), text=text):
+            return True
+        time.sleep(1.5)
+    return False
+
+
+def shot(serial, path):
+    png = subprocess.run([ADB, "-s", serial, "exec-out", "screencap", "-p"],
+                         stdout=subprocess.PIPE, timeout=60).stdout
+    if len(png) < 5000:  # a blank frame is a few hundred bytes
+        raise RuntimeError("blank screenshot")
+    with open(path, "wb") as f:
+        f.write(png)
+
+
+def review_credentials(review_id, mapping):
+    """Demo account fields from App Store Connect review details (never in the repo)."""
+    asc = os.path.join(HOME, ".dsh/bin/asc")
+    r = subprocess.run([asc, "GET", f"/v1/appStoreReviewDetails/{review_id}"],
+                       stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=60)
+    if r.returncode != 0:
+        return {}
+    try:
+        attrs = json.loads(r.stdout)["data"]["attributes"]
+    except (KeyError, json.JSONDecodeError):
+        return {}
+    return {k: attrs.get(field) for k, field in mapping.items() if attrs.get(field)}
+
+
+def run_bench(cfg, app, outdir, log):
+    """Walk the app on a fresh empty data folder. Returns (shots_done, note)."""
+    bench = cfg.get("bench") or {}
+    serial = device_serial(bench.get("device", ""))
+    if not serial:
+        return 0, "no device"
+
+    pkg = bench["package"]
+    adb(serial, "shell", "pm", "clear", pkg)          # fresh, empty data folder
+    apk = bench.get("apk")
+    if apk and os.path.exists(os.path.join(cfg["dir"], apk)):
+        adb(serial, "install", "-r", os.path.join(cfg["dir"], apk), timeout=300)
+    log.append(f"bench device={serial} package={pkg} (data cleared)")
+
+    creds = {}
+    if bench.get("reviewDetail"):
+        creds = review_credentials(bench["reviewDetail"], bench.get("credentials") or {})
+    # `monkey` returns success without starting anything on this image; resolve
+    # the launcher activity and start it explicitly.
+    resolved = adb(serial, "shell", "cmd", "package", "resolve-activity", "--brief",
+                   "-c", "android.intent.category.LAUNCHER", pkg).stdout.strip()
+    component = resolved.splitlines()[-1].strip() if "/" in resolved else f"{pkg}/.MainActivity"
+    started = adb(serial, "shell", "am", "start", "-n", component).stdout
+    log.append(f"launch {component}: {started.strip()[:80]}")
+
+    shots = 0
+    notes = []
+    try:
+        for step in bench.get("steps") or []:
+            label = next(iter(step))
+            log.append(f"bench step: {label} {step.get(label, '')}")
+            if label == "wait":
+                if not ocr_wait(serial, step["wait"], step.get("timeout", 45)):
+                    return shots, f"did not reach '{step['wait']}'"
+            elif label == "tap":
+                if not ocr_tap(serial, step["tap"], 25):
+                    return shots, f"no tap point for '{step['tap']}'"
+                time.sleep(1.2)
+            elif label == "tapId":
+                node = find_node(ui_xml(serial), rid=step["tapId"])
+                pt = center(node) if node is not None else None
+                if not pt:
+                    return shots, f"no element '{step['tapId']}'"
+                adb(serial, "shell", "input", "tap", str(pt[0]), str(pt[1]))
+                time.sleep(1.2)
+            elif label == "tapPoint":
+                x, y = step["tapPoint"]
+                adb(serial, "shell", "input", "tap", str(int(x)), str(int(y)))
+                time.sleep(1.2)
+            elif label == "type":
+                value = step["type"]
+                m = re.fullmatch(r"\$\{(\w+)\}", value)
+                if m:
+                    value = creds.get(m.group(1), "")
+                if not value:
+                    return shots, f"no value for {value}"
+                # One argument to the device shell, so spaces/symbols survive.
+                adb(serial, "shell", "input", "text", value.replace(" ", "%s"), timeout=60)
+                time.sleep(0.8)
+            elif label == "waitGone":
+                end = time.time() + step.get("timeout", 30)
+                while time.time() < end and ocr_find(ocr_items(serial), step["waitGone"]):
+                    time.sleep(1.5)
+                if ocr_find(ocr_items(serial), step["waitGone"]):
+                    return shots, f"'{step['waitGone']}' stayed on screen"
+            elif label == "tapBigButton":
+                pts = big_buttons(ui_xml(serial))
+                if not pts:
+                    return shots, "no large answer button on screen"
+                pt = pts[0] if step["tapBigButton"] == "left" else pts[-1]
+                adb(serial, "shell", "input", "tap", str(pt[0]), str(pt[1]))
+                time.sleep(1.5)
+            elif label == "key":
+                adb(serial, "shell", "input", "keyevent", str(step["key"]))
+                time.sleep(0.8)
+            elif label == "tapIf":
+                cond = step["tapIf"]
+                if ocr_find(ocr_items(serial), cond["visible"]):
+                    if not ocr_tap(serial, cond["tap"], 15):
+                        return shots, f"no '{cond['tap']}' to tap"
+                    time.sleep(1.2)
+            elif label == "stopIf":
+                # A stop that only happens while the app really shows it, so a
+                # fixed app walks on instead of leaving a permanent false red.
+                cond = step["stopIf"]
+                need = cond["text"] if isinstance(cond, dict) else cond
+                if ocr_find(ocr_items(serial), need):
+                    say = cond.get("say") if isinstance(cond, dict) else None
+                    return shots, f"walk stops at {say or need}"
+            elif label == "note":
+                notes.append(step["note"])
+            elif label == "blocked":
+                return shots, f"blocked at {step['blocked']}"
+            elif label == "shot":
+                path = os.path.join(outdir, f"{step['shot']}.png")
+                shot(serial, path)
+                shots += 1
+                log.append(f"shot {path}")
+            else:
+                return shots, f"unknown step {label}"
     finally:
-        if serve and serve.poll() is None:
-            try:
-                os.killpg(os.getpgid(serve.pid), signal.SIGTERM)
-            except OSError:
-                pass
-
-    dur = time.time() - t0
-    with open(logpath, "w") as f:
-        f.write("\n".join(lines))
-    return ok, detail, dur, logpath
+        adb(serial, "shell", "am", "force-stop", pkg)   # the app stops, also on failure
+        log.append(f"bench stopped {pkg}")
+    return shots, "ok" if not notes else "ok; " + "; ".join(notes)
 
 
+# ── main ──────────────────────────────────────────────────────────────────
 def main():
     argv = sys.argv[1:]
+    bench_only = "--bench" in argv
+    argv = [a for a in argv if a not in ("--bench",)]
     dry = "--dry" in argv
     argv = [a for a in argv if a != "--dry"]
-    data = load()
-    apps = data["apps"]
-    if "--list" in argv or not apps:
-        for a in apps:
-            print(f"{a.get('app', a['name'].lower()):10s} {a['name']:12s} {a['dir']}")
+    cfgs = configs()
+
+    if "--list" in argv or not argv:
+        for app, c in cfgs.items():
+            print(f"{app:10s} {c.get('name', app):12s} {c.get('dir', '')}")
         return 0
-    want = argv or None
-    plans = [a for a in apps if want is None or a.get("app", a["name"].lower()) in want]
-    if not plans:
-        print("no such app in the plan; try apptest --list")
+
+    app = argv[0]
+    cfg = cfgs.get(app)
+    if not cfg:
+        print(f"no config for {app!r}: add {CONFDIR}/{app}.json (try apptest --list)")
         return 2
 
-    stamp = datetime.now().strftime("%Y-%m-%d-%H%M")
-    print(f"apptest {stamp} — {len(plans)} app(s)")
-    results = []
-    for p in plans:
-        ok, detail, dur, logpath = run_one(p, stamp, dry)
-        app = p.get("app", p["name"].lower())
-        mark = "PASS" if ok else "FAIL"
-        print(f"{mark}  {app:10s} {dur:6.1f}s  {detail}")
-        results.append({"app": app, "name": p["name"], "ok": ok,
-                        "detail": detail, "seconds": round(dur, 1), "log": logpath})
+    cwd = cfg["dir"]
+    outdir = cfg.get("out", os.path.join(HOME, "output", f"{app}-e2e"))
+    stamp = time.strftime("%Y-%m-%d-%H%M")
+    logdir = os.path.join(outdir, f"apptest-{stamp}")
+    os.makedirs(logdir, exist_ok=True)
+    log = [f"apptest {app} — {time.strftime('%Y-%m-%d %H:%M')}", f"dir {cwd}"]
 
     if dry:
+        for step in ("unit", "typecheck", "build", "screenshots"):
+            s = cfg.get(step) or {}
+            if s.get("cmd"):
+                print(f"{step:11s} {s['cmd']}")
+        b = cfg.get("bench") or {}
+        print(f"{'bench':11s} {b.get('package')} on {b.get('device')}")
         return 0
-    outdir = os.path.join(OUTROOT, stamp)
-    with open(os.path.join(outdir, "results.json"), "w") as f:
-        json.dump(results, f, indent=1)
-    with open(os.path.join(outdir, "summary.md"), "w") as f:
-        f.write(f"# apptest — {stamp}\n\n")
-        for r in results:
-            f.write(f"- {'PASS' if r['ok'] else 'FAIL'} **{r['name']}** — "
-                    f"{r['detail']} ({r['seconds']}s)\n")
-    print("summary: " + os.path.join(outdir, "summary.md"))
-    return 0 if all(r["ok"] for r in results) else 1
+
+    t0 = time.time()
+    parts = []
+    broken = None
+
+    if not bench_only:
+        # 1 ── unit tests
+        unit = cfg.get("unit") or {}
+        if unit.get("cmd"):
+            rc, text = run(unit["cmd"], cwd, unit.get("timeout", 900), log)
+            runs = re.findall(r"Tests\s+(?:(\d+) failed \|\s*)?(\d+) passed \((\d+)\)", text)
+            node_pass = re.findall(r"ℹ pass (\d+)", text)
+            if runs:
+                passed = sum(int(p) for _, p, _ in runs)
+                failed = sum(int(f or 0) for f, _, _ in runs)
+            elif node_pass:
+                # node --test prints "ℹ pass N" / "ℹ fail N"
+                passed = int(node_pass[-1])
+                m = re.findall(r"ℹ fail (\d+)", text)
+                failed = int(m[-1]) if m else 0
+            else:
+                passed = failed = 0
+                m = re.findall(r"Tests\s+(\d+) passed", text)
+                if m:
+                    passed = int(m[-1])
+                m = re.findall(r"Tests\s+(\d+) failed", text) or re.findall(r"(\d+) failed", text)
+                if m:
+                    failed = int(m[-1])
+            total = passed + failed
+            if total:
+                parts.append(f"unit {passed}/{total}")
+            elif rc == 0:
+                parts.append("unit ok")
+            else:
+                parts.append("unit fail")
+            if rc != 0:
+                first = ""
+                m = re.search(r"(?:FAIL|×|✗)\s+(.+?)(?:\n|$)", text)
+                if m:
+                    first = m.group(1).strip()[:90]
+                if failed:
+                    broken = f"unit {failed} failed" + (f" — {first}" if first else "")
+                else:
+                    m = re.search(r"(No test files found[^\n]*)", text)
+                    broken = f"unit: {(m.group(1) if m else first or f'exit {rc}')[:100]}"
+
+        # 2 ── type check
+        tc = cfg.get("typecheck") or {}
+        if not broken and tc.get("cmd"):
+            rc, text = run(tc["cmd"], cwd, tc.get("timeout", 600), log)
+            errors = re.findall(r"error TS\d+", text)
+            if rc != 0:
+                first = next((ln.strip() for ln in text.splitlines() if "error TS" in ln), "")
+                broken = f"type check: {first[:110]}" if first else "type check failed"
+                parts.append(f"types {len(errors)} errors")
+            else:
+                parts.append("types ok")
+
+        # 3 ── build match
+        build = cfg.get("build") or {}
+        if not broken and build.get("cmd"):
+            rc, text = run(build["cmd"], cwd, build.get("timeout", 300), log)
+            line = ""
+            for ln in reversed(text.splitlines()):
+                if ln.strip().startswith(("OK ", "MISMATCH ", "MISSING ")):
+                    line = ln.strip()
+                    break
+            if rc != 0:
+                parts.append("build fail")
+                detail = line.split(" ", 1)[1] if " " in line else (line or "failed")
+                broken = f"build: {detail[:110]}"
+            else:
+                parts.append("build ok")
+
+        # 4 ── screenshots, no phone
+        shots = cfg.get("screenshots") or {}
+        if not broken and shots.get("cmd"):
+            free_ports(cfg.get("ports"))
+            try:
+                rc, text = run(shots["cmd"], cwd, shots.get("timeout", 1200), log)
+            finally:
+                free_ports(cfg.get("ports"))
+            passed = int(re.findall(r"(\d+) passed", text)[-1]) if re.findall(r"(\d+) passed", text) else 0
+            failed = int(re.findall(r"(\d+) failed", text)[-1]) if re.findall(r"(\d+) failed", text) else 0
+            total = passed + failed
+            parts.append(f"screens {passed}/{total}" if total else "screens ?")
+            if rc != 0:
+                screen = ""
+                for line in text.splitlines():
+                    if "›" in line and ("✘" in line or "×" in line):
+                        screen = line.split("›")[-1].strip()
+                        break
+                if "toBeVisible() failed" in text or "Timeout" in text:
+                    broken = f"screen did not render: {screen}" if screen else "screenshot screen did not render"
+                else:
+                    broken = f"screen changed: {screen}" if screen else "screenshots failed"
+
+    # 5 ── phone bench
+    bench = cfg.get("bench") or {}
+    if (bench_only or not broken) and bench.get("steps"):
+        benchdir = os.path.join(outdir, "bench")
+        os.makedirs(benchdir, exist_ok=True)
+        try:
+            done, note = run_bench(cfg, app, benchdir, log)
+        except Exception as e:  # noqa: BLE001
+            done, note = 0, str(e)[:90]
+        if not note.startswith("ok") or note.startswith("ok;"):
+            # A red bench always carries the screen the person was looking at —
+            # also when the stop is a plain note (a walk that ends early).
+            try:
+                serial = device_serial(bench.get("device", ""))
+                if serial:
+                    shot(serial, os.path.join(benchdir, "zz-stopped-here.png"))
+            except Exception:  # noqa: BLE001
+                pass
+        need = len([s for s in bench["steps"] if "shot" in s])
+        parts.append(f"bench {done}/{need}")
+        detail = note[2:].strip(" ;") if note.startswith("ok") else note
+        if detail:
+            broken = f"bench: {detail}"
+        elif done < need:
+            broken = "bench: pictures missing"
+
+    # evidence
+    try:
+        src = os.path.join(cwd, "test-results")
+        if os.path.isdir(src):
+            shutil.copytree(src, os.path.join(logdir, "screenshots"), dirs_exist_ok=True)
+        snapdir = cfg.get("snapshots") or os.path.join("e2e", "screenshot.spec.ts-snapshots")
+        src = os.path.join(cwd, snapdir)
+        if os.path.isdir(src):
+            shutil.copytree(src, os.path.join(logdir, "committed"), dirs_exist_ok=True)
+    except OSError:
+        pass
+    with open(os.path.join(logdir, "apptest.log"), "w") as f:
+        f.write("\n".join(log))
+
+    secs = int(time.time() - t0)
+    took = f"{secs // 60}m {secs % 60}s" if secs >= 60 else f"{secs}s"
+    if broken:
+        print(f"RED   {app} · {' · '.join(parts)} · {broken} · {took}")
+        return 1
+    print(f"GREEN {app} · {' · '.join(parts)} · {took}")
+    return 0
 
 
 if __name__ == "__main__":

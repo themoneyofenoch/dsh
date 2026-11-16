@@ -1,0 +1,108 @@
+{
+  "app": "netbrew",
+  "name": "Netbrew",
+  "dir": "/Users/nakfaai/Developer/projects/netbrew",
+  "out": "/Users/nakfaai/output/netbrew-e2e",
+  "ports": [
+    8082
+  ],
+  "snapshots": "e2e/screenshot.spec.ts-snapshots",
+  "unit": {
+    "cmd": "node --import tsx --test tests/*.test.ts",
+    "timeout": 600
+  },
+  "typecheck": {
+    "cmd": "npx tsc --noEmit",
+    "timeout": 600
+  },
+  "build": {
+    "cmd": "node scripts/verify-apk-build-match.mjs",
+    "timeout": 900
+  },
+  "screenshots": {
+    "cmd": "npx playwright test e2e/screenshot.spec.ts --reporter=list",
+    "timeout": 1800
+  },
+  "bench": {
+    "device": "kalkidan_test",
+    "package": "com.silki.app",
+    "apk": "android/app/build/outputs/apk/release/app-release.apk",
+    "steps": [
+      {
+        "wait": "Netbrew",
+        "timeout": 90
+      },
+      {
+        "wait": "Get started",
+        "timeout": 60
+      },
+      {
+        "tap": "Get started"
+      },
+      {
+        "wait": "Who is in this room",
+        "timeout": 60
+      },
+      {
+        "shot": "01-sign-in"
+      },
+      {
+        "tap": "Google"
+      },
+      {
+        "wait": "Choose an account",
+        "timeout": 90
+      },
+      {
+        "tap": "Ammaniel Hintza"
+      },
+      {
+        "wait": "Around Me",
+        "timeout": 150
+      },
+      {
+        "tapIf": {
+          "visible": "Not now",
+          "tap": "Not now"
+        }
+      },
+      {
+        "shot": "02-home"
+      },
+      {
+        "tap": "Where to go"
+      },
+      {
+        "wait": "Arwa Yemeni Coffee",
+        "timeout": 60
+      },
+      {
+        "tap": "Arwa Yemeni Coffee"
+      },
+      {
+        "wait": "members visited",
+        "timeout": 60
+      },
+      {
+        "shot": "03-room"
+      },
+      {
+        "tap": "Places"
+      },
+      {
+        "wait": "Where to go",
+        "timeout": 45
+      },
+      {
+        "tap": "You"
+      },
+      {
+        "wait": "Ammaniel Hintza",
+        "timeout": 45
+      },
+      {
+        "shot": "04-settings"
+      }
+    ]
+  }
+}

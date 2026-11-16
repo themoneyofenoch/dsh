@@ -1,0 +1,26 @@
+{
+  "list": [
+    {
+      "id": "m-mvx59oyc-e5o2",
+      "name": "hostinger",
+      "host": "hostinger",
+      "useSshConfig": true,
+      "port": 65002,
+      "username": "u885017975",
+      "password": "",
+      "privateKeyPath": "",
+      "passphrase": "",
+      "workspace": "",
+      "hostKeyMode": "",
+      "useAgent": false,
+      "keyboardInteractive": false,
+      "backend": "native",
+      "sshBinary": "",
+      "credentialBackend": "plain",
+      "recentWorkspaces": [],
+      "lastConnectedAt": "2026-11-01T01:21:38.257Z",
+      "latencyMs": 1569
+    }
+  ],
+  "currentId": "m-mvx59oyc-e5o2"
+}

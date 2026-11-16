@@ -1,0 +1,54 @@
+{
+ "note": "One entry per app. cmd is the app's own Playwright suite; serve is only for suites that do not start their own server. prep runs before the suite (a fresh build when the suite tests the built app).",
+ "apps": [
+  {
+   "app": "netbrew",
+   "name": "Netbrew",
+   "dir": "/Users/nakfaai/.dsh/bot/workspace/e2e/netbrew",
+   "serve": {
+    "cmd": "CI=1 npx expo start --port 8082",
+    "cwd": "/Users/nakfaai/Developer/projects/netbrew",
+    "url": "http://localhost:8082/app.html",
+    "wait": 120
+   },
+   "cmd": "npx playwright test --reporter=list",
+   "timeout": 900,
+   "report": "/Users/nakfaai/output/netbrew-e2e/report/index.html",
+   "ports": [
+    8082
+   ]
+  },
+  {
+   "app": "pixwee",
+   "name": "Pixwee",
+   "dir": "/Users/nakfaai/Developer/projects/pixwee/frontend",
+   "cmd": "npx playwright test --reporter=list",
+   "timeout": 900,
+   "report": "/Users/nakfaai/Developer/projects/pixwee/frontend/playwright-report/index.html",
+   "ports": [
+    2027
+   ]
+  },
+  {
+   "app": "geezEasy",
+   "name": "GeezEasy",
+   "dir": "/Users/nakfaai/Developer/projects/geezEasy",
+   "prep": "npx vite build",
+   "cmd": "npx playwright test --reporter=list",
+   "timeout": 900,
+   "ports": [
+    2222
+   ]
+  },
+  {
+   "app": "kalkidan",
+   "name": "Kalkidan",
+   "dir": "/Users/nakfaai/Developer/projects/kalkidan",
+   "cmd": "npx playwright test --reporter=list",
+   "timeout": 1500,
+   "ports": [
+    4500
+   ]
+  }
+ ]
+}

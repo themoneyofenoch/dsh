@@ -5,6 +5,8 @@ description: Read and finish Google Play's production gate — the closed test w
 
 # Google Play production access — the 12-tester gate
 
+> **STOP — READ THIS FIRST (14 Nov 2026).** Ammaniel's developer account **Nakfaai** (owner hintzaammaniel@gmail.com) is now an **Organization** account. The 12-tester / 14-day gate below applies **only to Personal accounts**. As an Organization, every app goes straight to production: upload the AAB, create the production release, Play review. **Never plan a closed test, never recruit testers, never tell him testers are needed.** Read on only for history or if some other account is still Personal.
+
 Checked against Netbrew on 2026-10-22. Every number below was read from the console or the Play API that day.
 
 ## The gate
@@ -31,7 +33,7 @@ An account that already has a production app (GeezEasy: production 1.6.10 / vers
 
 - `devId` is in any console URL: `play.google.com/console/u/1/developers/<devId>/app-list`.
 - `appId` is per app. On the app-list page the rows are `div.particle-table-row` and are **not** anchors: run one line of JS in the Safari tool over `div.particle-table-row`, pick the row whose text holds the package name, and read the `View app` anchor's `href` — it carries `/app/<appId>/app-dashboard`.
-- `u/0` and `u/1` are different Google logins. The Play account here is **u/1** (`ammaniel.hintza@googlemail.com`); `u/0` is a different login and lands on an empty console.
+- The Play account is the one signed in as **hintzaammaniel@gmail.com** — every Play page, every Play action, every time (Ammaniel, 15 Nov 2026: *"its always hintzaammaniel@gmail.com email not ammaniel.hintza@googlemail.com"*). `ammaniel.hintza@googlemail.com` is a different Google login and lands on an empty console. The `u/<index>` number is not fixed: read which email the console shows for each `u/N` before using a URL.
 
 ## Adding testers
 

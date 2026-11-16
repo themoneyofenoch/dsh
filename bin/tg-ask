@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# tg-ask "question" "a. option" "b. option" ... — sends a question with tappable buttons.
+# Tapping a button sends that option text back into the chat, which reaches the Bot as a normal message.
+set -euo pipefail
+Q="${1:?usage: tg-ask \"question\" \"a. ...\" \"b. ...\"}"
+shift
+[ "$#" -gt 0 ] || { echo "tg-ask: need at least one option" >&2; exit 1; }
+CONF="$HOME/.dsh/integrations/dsh-telegram/config.json"
+CREDS="$HOME/.dsh/.credentials.yaml"
+CHAT_ID="${TELEGRAM_CHAT_ID:-1831717928}"
+REF=$(python3 -c "import json;print(json.load(open('$CONF'))['bots'][0]['tokenRef'])")
+TOKEN=$(grep -E "^[[:space:]]+${REF}:" "$CREDS" | sed -E 's/^[^:]+:[[:space:]]*//' | tr -d '"'\'' \r')
+[ -n "$TOKEN" ] || { echo "tg-ask: token missing" >&2; exit 1; }
+PAYLOAD=$(python3 - "$Q" "$@" <<'PY'
+import json,sys
+q=sys.argv[1]; opts=sys.argv[2:]
+kb=[[{"text":o}] for o in opts]
+print(json.dumps({"chat_id":"__CHAT__","text":q,
+ "reply_markup":{"keyboard":kb,"resize_keyboard":True,"one_time_keyboard":True},
+ "disable_web_page_preview":True}))
+PY
+)
+PAYLOAD="${PAYLOAD/__CHAT__/$CHAT_ID}"
+curl -sS -m 30 -X POST "https://api.telegram.org/bot${TOKEN}/sendMessage" \
+  -H "Content-Type: application/json" -d "$PAYLOAD" \
+  | python3 -c 'import sys,json
+d=json.load(sys.stdin)
+print("tg-ask: sent" if d.get("ok") else "tg-ask: telegram error: "+str(d.get("description")))
+sys.exit(0 if d.get("ok") else 1)'

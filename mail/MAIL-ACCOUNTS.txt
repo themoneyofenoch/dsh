@@ -1,0 +1,33 @@
+MAIL ACCOUNTS - copy into Mail app
+
+Mail > Add Account... > Other Mail Account > Sign In
+
+=== ai@nakfaai.com ===
+Name:      Ammaniel Hintza
+Email:     ai@nakfaai.com
+Password:  123Qweasdzxc!
+User Name: ai@nakfaai.com
+Account Type: IMAP
+Incoming:  imap.titan.email   port 993   SSL on
+Outgoing:  smtp.titan.email   port 587   SSL on
+Outgoing user: ai@nakfaai.com
+
+=== info@ammanielhintza.com ===
+Name:      Ammaniel Hintza
+Email:     info@ammanielhintza.com
+Password:  123Qweasdzxc!
+User Name: info@ammanielhintza.com
+Account Type: IMAP
+Incoming:  imap.titan.email   port 993   SSL on
+Outgoing:  smtp.titan.email   port 587   SSL on
+Outgoing user: info@ammanielhintza.com
+
+=== booking@ammanielhintza.com ===
+Name:      Ammaniel Hintza
+Email:     booking@ammanielhintza.com
+Password:  123Qweasdzxc!
+User Name: booking@ammanielhintza.com
+Account Type: IMAP
+Incoming:  imap.titan.email   port 993   SSL on
+Outgoing:  smtp.titan.email   port 587   SSL on
+Outgoing user: booking@ammanielhintza.com

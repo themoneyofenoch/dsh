@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "bots": [
+    {
+      "botId": "telegram_61d29f0e1c0ab11d1b25f1f8",
+      "platformId": "8562301755",
+      "tokenRef": "DSH_TELEGRAM_BOT_TOKEN_61D29F0E1C0AB11D1B25F1F8",
+      "name": "Nakfaai",
+      "username": "Nakfaaidshbot",
+      "createdAt": "2026-09-09T07:36:41.174Z",
+      "connectedAt": "2026-09-09T07:36:41.174Z"
+    },
+    {
+      "botId": "telegram_30b3e463c918f1b161cd9cff",
+      "platformId": "8572483403",
+      "tokenRef": "DSH_TELEGRAM_BOT_TOKEN_30B3E463C918F1B161CD9CFF",
+      "name": "nakfaaiammaniel",
+      "username": "nakfaaiammanielbot",
+      "createdAt": "2026-09-11T01:39:42.803Z",
+      "connectedAt": "2026-09-11T01:39:42.803Z"
+    },
+    {
+      "botId": "telegram_7a39d906e48d97da60219e24",
+      "platformId": "8880783204",
+      "tokenRef": "DSH_TELEGRAM_BOT_TOKEN_7A39D906E48D97DA60219E24",
+      "name": "pixwee",
+      "username": "nakfaipixweebot",
+      "createdAt": "2026-09-11T16:10:45.525Z",
+      "connectedAt": "2026-09-11T16:10:45.525Z"
+    },
+    {
+      "botId": "telegram_724d075890b5b1e183c08217",
+      "platformId": "8812521289",
+      "tokenRef": "DSH_TELEGRAM_BOT_TOKEN_724D075890B5B1E183C08217",
+      "name": "geezeasy",
+      "username": "nakfaigeezeasybot",
+      "createdAt": "2026-09-11T16:11:42.976Z",
+      "connectedAt": "2026-09-11T16:11:42.976Z"
+    }
+  ]
+}

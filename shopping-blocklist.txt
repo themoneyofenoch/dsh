@@ -1,0 +1,3 @@
+# Blocked shops — never recommend, open or link these (Ammaniel's call)
+# one domain per line: YYYY-MM-DD | domain | reason
+2026-10-19 | wasserman.eu | Ammaniel: "its fake page" — small EU B2B shop, blocked

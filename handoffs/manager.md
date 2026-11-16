@@ -1,0 +1,13 @@
+# Manager — handoff
+- Updated: 2026-11-13 20:05 (America/Chicago)
+- Status: Telegram runs both ways with Manager; photo-days page goes out daily at 8:30; five app rooms are mine to run.
+- Done: @dsammanbot bound to Manager only (~/.dsh/bot/state.json im.connections.im_575490b4.botId = session-32662bf8-...); backup state.json.bak-im-binding-*.
+- Done: senders ~/.dsh/bin/tg-send (text), tg-send-file (file); token ref from ~/.dsh/integrations/dsh-telegram/config.json. DM 1831717928.
+- Done: voice notes readable — ~/.dsh/bin/transcribe <file> (whisper.cpp, model ~/.dsh/models/ggml-base.en.bin).
+- Done: Mac kept awake by ~/Library/LaunchAgents/com.nakfaai.dsh-awake.plist (caffeinate -dimsu).
+- Done: Manager is admin of PIXWEE, KALKIDAN App, LATINDANCE, NETBREW, GEEZEASY.
+- Done: daily job schedule-fc4e0130 (8:30) writes today/tomorrow/day-after photo page + short text to Telegram; page /Users/nakfaai/output/daily-todo/2026-11-13-todo.html (mobile layout, big text).
+- Done: told LATINDANCE room — big-event flyers copied and shrunk to ~600 px, weekly flyers stay linked.
+- In flight: waiting on Ammaniel for the two columns (source, kind) on the Event table and the hour the daily reader runs.
+- Next: read his answer on the columns, then tell App Lat the run hour and go live.
+- Blocked: nothing else.

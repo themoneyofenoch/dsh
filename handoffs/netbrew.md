@@ -1,0 +1,16 @@
+# netbrew — handoff
+- Updated: 2026-10-27 17:12 (America/Chicago)
+- Status: netbrew code is clean on main (`c2de35d`); the only things open are store steps and Ammaniel's clicks.
+- Done: raw-server-text fix merged to main `c2de35d` — plainError moved to pure `plainError.ts`, café screen + safety + delete paths routed through it, `tests/plainError.test.ts` guards the wiring (81 tests pass, 0 fail), pushed to GitHub.
+- Done: live proof — syncPresence with no coordinates returns HTTP 400 "Location is required to verify that you are at La Duni."; the screen line is now "You need to be at the place to check in."
+- Done: trust three + staying five + seeded 8 cafés, iPhone build 8 on TestFlight (beta APPROVED, public link https://testflight.apple.com/join/8RF2eSWc), Android versionCode 6 on Play internal.
+- In flight: the Release build of `c2de35d` sits at `/tmp/nb-plain.xcarchive` — the iPhone install has been refused repeatedly with CoreDevice error 4016 (phone locked).
+- Next: install `/tmp/nb-plain.xcarchive` on the iPhone udid 00008120-001A5DC90210C01E the moment the phone unlocks, then tell App Manager the build landed.
+- Blocked: Play production needs 12 opted-in testers (1 now) × 14 days, then Ammaniel's Apply click; App Review has no way in for reviewers outside Dallas (150 m gate) — fix before Submit; Submit is his click.
+- Blocked: still waiting on his yes for new build numbers before the newer UI work can go to the stores, store screenshot swaps, GROUPS.md four steps, server-side delete of Arwa's three groups, the "look five" UI batch.
+- Numbers (never move these without his exact yes): iOS 1.0.0 / build 8; Android versionName 1.0.1 / versionCode 6.
+- Facts: repo /Users/nakfaai/Developer/projects/netbrew, bundle com.silki.app, Firebase netbrew-b3fdc, ASC app 6812205356, Play developer 6647209531247794023 app 4972141634758098933.
+- Recipes: device archive `xcodebuild -workspace ios/Netbrew.xcworkspace -scheme Netbrew -configuration Release -destination 'generic/platform=iOS' -archivePath /tmp/x.xcarchive archive -allowProvisioningUpdates`; install `xcrun devicectl device install app --device 00008120-001A5DC90210C01E …/Netbrew.app`; tests `npm test`; typecheck `npx tsc --noEmit` (4 pre-existing errors from node types in tests/).
+- Recipes: Android needs `JAVA_HOME=/opt/homebrew/opt/openjdk@21 PATH=/opt/homebrew/opt/openjdk@21/bin:$PATH ./gradlew bundleRelease`.
+- Files: review report /Users/nakfaai/output/netbrew-review/netbrew-review.md; evidence index /Users/nakfaai/output/apps/evidence/netbrew/STATUS.md.
+- Rules he holds: never move a version or build number without his exact yes; Submit is his click only; installs on his iPhone need no ask; no store upload without his yes.

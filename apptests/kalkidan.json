@@ -1,0 +1,25 @@
+{
+  "app": "kalkidan",
+  "name": "Kalkidan",
+  "dir": "/Users/nakfaai/Developer/projects/kalkidan",
+  "out": "/Users/nakfaai/output/kalkidan-e2e",
+  "ports": [
+    4500
+  ],
+  "unit": {
+    "cmd": "npx vitest run --reporter=dot",
+    "timeout": 900
+  },
+  "typecheck": {
+    "cmd": "npx tsc --noEmit",
+    "timeout": 600
+  },
+  "screenshots": {
+    "cmd": "npx playwright test e2e/screenshot.spec.ts --project=chromium-mobile --reporter=list",
+    "timeout": 1200
+  },
+  "build": {
+    "cmd": "node scripts/verify-build-match.mjs",
+    "timeout": 300
+  }
+}

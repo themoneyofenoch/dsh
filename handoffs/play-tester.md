@@ -1,0 +1,13 @@
+# Play Tester — handoff
+- Updated: 2026-11-02 15:55 (America/Chicago)
+- Status: Kalkidan closed test live on Play alpha 1.0.9 (123). Gate count unchanged as last known: 0 of 12 installed, day 1 of 14 not started — re-read the board every morning.
+- Done: 58 tester invites emailed from ai@nakfaai.com with personal link https://nakfaai.com/apps/kalkidan/?t=T-0xx (51 first pass 2026-10-21, 7 retried 2026-10-22).
+- Done: Play alpha release 1.0.9 versionCode 123 completed, tester group nakfaai@googlegroups.com.
+- Done 2026-11-02: /testers app buttons now generated from Play itself — single source `data/tester-apps.json`, generator `scripts/sync-tester-apps.mjs`. The script logs into Play with the publisher key (node:crypto JWT, no npm deps), lists every app via the Reporting API, opens/closes one edit per app to read tracks + Play listing icon, classifies READY = closed test (alpha/beta) has a completed/inProgress release AND production has none, downloads the icon (=w512, sha256 checked, resized 144 with sips), writes the JSON and rebuilds the HTML between the `<!-- tester-apps:start/end -->` markers in testers.html.
+- Ready apps found 2026-11-02: Kalkidan, Latin Dance, Netbrew, FidelType (FidelType's closed test went live and was NOT on the page). Excluded: GeezEasy (on production) and com.geezeasy.geezeasy, com.orominia.app, com.pixwee.app, com.seeup.app, com.shikorina.app (no live closed test).
+- Verified before deploy: local render 360/375/414/768 — 4 buttons, 4 real Play icons (144px), 65px tap, 0 overflow, 0 console errors, form + 6 FAQ intact; all 4 testing links 302 to accounts.google.com sign-in (correct for closed tests); FidelType alpha tester group is nakfaai@googlegroups.com like the others.
+- Pending: NOT pushed — waiting for Ammaniel's "go" to deploy the 4-app /testers (no commit made yet; working tree: M testers.html, new data/tester-apps.json, scripts/sync-tester-apps.mjs, images/app-icons/fideltype.png).
+- Next after go: `node scripts/sync-tester-apps.mjs --push` (commits + pushes, Hostinger deploys in ~40s), then verify https://nakfaai.com/testers with a cache-buster and check the 4 buttons + icons on the live page.
+- Daily routine: `node scripts/sync-tester-apps.mjs --dry` to see if an app crossed ready/published, then run without --dry when it did (icons come with it) and ask before pushing. Also read the board: https://nakfaai.com/api/tester-board?key=nakfaai-pool-2026.
+- Blocked: Ammaniel adds tester Gmails to the nakfaai Google group himself; T-016 ramadaannaasir05@gmail.com is a dead mailbox.
+- Gap noted: server/index.ts:1551 TESTER_APPS still lists only geezeasy/kalkidan/latindance, so testers-admin cannot email FidelType testers yet; and no /apps/fideltype/ tester page exists.

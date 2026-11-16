@@ -1,0 +1,12 @@
+{
+  "fields": [
+    {
+      "find": { "selector": "#creative-name" },
+      "value": "AD-01 cableway hook"
+    },
+    {
+      "find": { "selector": "#tweet-text" },
+      "value": "The longest cableway in the world ran from Massawa to Asmara.\nEritrea is named after a Greek word for the Red Sea.\nThe book that answers what you always wanted to know.\nEritrea: The Name Italy Chose — Ammaniel Hintza"
+    }
+  ]
+}

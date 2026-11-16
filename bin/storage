@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# storage — what fills the Mac's disk. Reads only; nothing is deleted.
+#
+# Usage:
+#   storage          free space + the usual big folders, each measured with a time limit
+#   storage all      also scan every folder in your home (slower)
+#
+set -uo pipefail
+
+MODE="${1:-fast}"
+
+human() {
+  awk -v b="$1" 'BEGIN{
+    split("B KB MB GB TB",u," ");
+    i=1; while (b>=1024 && i<5) { b/=1024; i++ }
+    printf (i==1 ? "%d%s" : "%.1f%s"), b, u[i]
+  }'
+}
+
+VOL="/System/Volumes/Data"
+[ -d "$VOL" ] || VOL="/"
+read -r _total _used FREE _pct <<<"$(df -k "$VOL" | awk 'NR==2{print $2, $3, $4, $5}')"
+echo "FREE $(human $((FREE*1024))) of $(human $((_total*1024))) · ${_pct:-?} used"
+echo
+
+size_of() { # path, seconds
+  local p="$1" t="${2:-12}" mb
+  [ -d "$p" ] || return 0
+  kb=$(du -sk "$p" 2>/dev/null | cut -f1)
+  if [ -n "${kb:-}" ]; then printf "%8s  %s\n" "$(human $((kb*1024)))" "${p/#$HOME/~}"
+  else printf "%8s  %s\n" "…" "${p/#$HOME/~} (not readable)"; fi
+}
+
+echo "USUAL SUSPECTS"
+for p in "$HOME/Library/Caches" "$HOME/Library/Containers" "$HOME/Library/Developer" \
+         "$HOME/Library/Application Support" "$HOME/.dsh" "$HOME/.npm" \
+         "$HOME/Developer" "$HOME/Downloads" "$HOME/Desktop" "$HOME/Documents" "$HOME/Pictures"; do
+  size_of "$p" 12
+done
+
+if [ "$MODE" = "all" ]; then
+  echo
+  echo "EVERY FOLDER IN YOUR HOME (30 s each)"
+  for p in "$HOME"/* "$HOME"/.[!.]*; do
+    [ -d "$p" ] || continue
+    size_of "$p" 30
+  done
+fi

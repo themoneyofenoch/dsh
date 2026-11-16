@@ -1,0 +1,66 @@
+{
+  "app": "pixwee",
+  "name": "Pixwee",
+  "dir": "/Users/nakfaai/Developer/projects/pixwee",
+  "out": "/Users/nakfaai/output/pixwee-e2e",
+  "ports": [
+    2027
+  ],
+  "unit": {
+    "cmd": "npx vitest run --reporter=dot && (cd frontend && npx vitest run --reporter=dot)",
+    "timeout": 900
+  },
+  "typecheck": {
+    "cmd": "npx tsc --noEmit && (cd frontend && npx tsc --noEmit)",
+    "timeout": 600
+  },
+  "build": {
+    "cmd": "npm --prefix frontend run build && node scripts/verify-live-build-match.mjs",
+    "timeout": 900
+  },
+  "screenshots": {
+    "cmd": "cd frontend && npx playwright test e2e/screenshot.spec.ts --reporter=list",
+    "timeout": 1200
+  },
+  "snapshots": "frontend/e2e/screenshot.spec.ts-snapshots",
+  "bench": {
+    "device": "kalkidan_test",
+    "package": "com.pixwee.app",
+    "apk": "frontend/android/app/build/outputs/apk/debug/app-debug.apk",
+    "steps": [
+      {
+        "wait": "Pixwee",
+        "timeout": 60
+      },
+      {
+        "wait": "Continue with Google",
+        "timeout": 90
+      },
+      {
+        "shot": "01-sign-in"
+      },
+      {
+        "tap": "Continue with Google"
+      },
+      {
+        "waitGone": "Signing in",
+        "timeout": 45
+      },
+      {
+        "shot": "02-home"
+      },
+      {
+        "shot": "03-gallery"
+      },
+      {
+        "shot": "04-settings"
+      },
+      {
+        "stopIf": {
+          "text": "Google sign-in failed",
+          "say": "sign-in \u2014 the Google door answers 'Google sign-in failed: No credentials available' with ammaniel.hintza@googlemail.com signed in on the device and Play services present; home, gallery and settings never open (pictures 02-04 are that same welcome screen)"
+        }
+      }
+    ]
+  }
+}

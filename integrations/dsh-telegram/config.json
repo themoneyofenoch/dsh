@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "bots": [
+    {
+      "botId": "telegram_b36eca3bcf08141c5c98bed7",
+      "platformId": "9232342132",
+      "tokenRef": "DSH_TELEGRAM_BOT_TOKEN_B36ECA3BCF08141C5C98BED7",
+      "name": "dsbot",
+      "username": "dsammanbot",
+      "createdAt": "2026-11-09T15:34:55.519Z",
+      "connectedAt": "2026-11-09T15:34:55.519Z"
+    }
+  ]
+}

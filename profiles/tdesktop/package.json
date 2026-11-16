@@ -1,0 +1,31 @@
+{
+  "name": "dsh-profile-desktop",
+  "private": true,
+  "dependencies": {
+    "billion-context": "0.1.199",
+    "ds-bot": "^0.1.7",
+    "dsh-any-background": "0.3.8",
+    "dsh-background-nakfaai": "github:themoneyofenoch/dsh-background-nakfaai",
+    "dsh-better-sidebar": "0.28.0",
+    "dsh-context": "^0.73.0",
+    "dsh-dream-skin": "^10.16.0",
+    "dshmarket": "^1.66.35"
+  },
+  "dsh": {
+    "profile": {
+      "bundles": [
+        "@deepseek-ai/dsh-base",
+        "@deepseek-ai/dsh-web-app",
+        "billion-context",
+        "ds-bot",
+        "@deepseek-ai/dsh-experimental-auto-review",
+        "@deepseek-ai/dsh-experimental-voice-input-bundle",
+        "@deepseek-ai/dsh-experimental-inspector-profile",
+        "dsh-any-background",
+        "dsh-better-sidebar",
+        "dshmarket",
+        "dsh-context"
+      ]
+    }
+  }
+}

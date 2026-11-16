@@ -15,7 +15,6 @@ minimumReleaseAgeExclude:
   - dsh-plugin-wallpaper-engine@1.3.0
   - '@linxin666/dsh-ssh@0.4.5'
   - dsh-dream-skin@10.6.0 || 10.9.0 || 10.9.3 || 10.10.0 || 10.12.1 || 10.15.0 || 10.16.0
-  - dsh-better-sidebar@0.25.0 || 0.26.0 || 0.26.1
   - dsh-context@0.66.1 || 0.67.0 || 0.68.1 || 0.69.1 || 0.72.0
   - '@linxin666/dsh-client-ui-task-board@0.4.6'
   - ds-bot@0.1.0 || 0.1.2 || 0.1.3 || 0.1.4 || 0.1.5 || 0.1.6 || 0.1.7

@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# transcribe <audio file> — local speech-to-text with whisper.cpp (no network).
+set -euo pipefail
+IN="${1:?usage: transcribe <audio-or-video file>}"
+[ -f "$IN" ] || { echo "transcribe: no such file: $IN" >&2; exit 1; }
+MODEL="${WHISPER_MODEL:-$HOME/.dsh/models/ggml-base.en.bin}"
+[ -f "$MODEL" ] || { echo "transcribe: model missing at $MODEL" >&2; exit 1; }
+TMP=$(mktemp -t transcribe).wav
+trap 'rm -f "$TMP"' EXIT
+ffmpeg -nostdin -loglevel error -y -i "$IN" -ar 16000 -ac 1 -c:a pcm_s16le "$TMP"
+whisper-cli -m "$MODEL" -f "$TMP" -l en -nt -np 2>/dev/null | sed '/^[[:space:]]*$/d'

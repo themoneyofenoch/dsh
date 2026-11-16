@@ -1,0 +1,142 @@
+{
+  "version": 2,
+  "workspaces": {
+    "telegram_61d29f0e1c0ab11d1b25f1f8": "/Users/nakfaai/Developer/projects",
+    "telegram_30b3e463c918f1b161cd9cff": "/Users/nakfaai/Developer/projects/ammanielhintzacom",
+    "telegram_7a39d906e48d97da60219e24": "/Users/nakfaai/Developer/projects/pixwee",
+    "telegram_724d075890b5b1e183c08217": "/Users/nakfaai/Developer/projects/GeezEasy"
+  },
+  "deliveryTargets": {
+    "telegram_7a39d906e48d97da60219e24": {
+      "owner-dm": {
+        "name": "Owner DM",
+        "kind": "chat",
+        "route": {
+          "chatId": "1831717928"
+        }
+      }
+    },
+    "telegram_61d29f0e1c0ab11d1b25f1f8": {
+      "owner-dm": {
+        "name": "Owner DM",
+        "kind": "chat",
+        "route": {
+          "chatId": "1831717928"
+        }
+      }
+    },
+    "telegram_30b3e463c918f1b161cd9cff": {
+      "owner-dm": {
+        "name": "Owner DM",
+        "kind": "chat",
+        "route": {
+          "chatId": "1831717928"
+        }
+      }
+    },
+    "telegram_724d075890b5b1e183c08217": {
+      "owner-dm": {
+        "name": "Owner DM",
+        "kind": "chat",
+        "route": {
+          "chatId": "1831717928"
+        }
+      }
+    }
+  },
+  "accessPolicies": {
+    "telegram_61d29f0e1c0ab11d1b25f1f8": {
+      "direct": {
+        "mode": "open",
+        "open": {
+          "defaultCanExecuteCommands": true,
+          "commandPermissionOverrides": []
+        },
+        "allowlist": {
+          "users": []
+        }
+      },
+      "group": {
+        "mode": "open",
+        "open": {
+          "defaultCanExecuteCommands": true,
+          "commandPermissionOverrides": []
+        },
+        "allowlist": {
+          "users": []
+        }
+      }
+    },
+    "telegram_30b3e463c918f1b161cd9cff": {
+      "direct": {
+        "mode": "open",
+        "open": {
+          "defaultCanExecuteCommands": true,
+          "commandPermissionOverrides": []
+        },
+        "allowlist": {
+          "users": []
+        }
+      },
+      "group": {
+        "mode": "open",
+        "open": {
+          "defaultCanExecuteCommands": true,
+          "commandPermissionOverrides": []
+        },
+        "allowlist": {
+          "users": []
+        }
+      }
+    },
+    "telegram_7a39d906e48d97da60219e24": {
+      "direct": {
+        "mode": "open",
+        "open": {
+          "defaultCanExecuteCommands": true,
+          "commandPermissionOverrides": []
+        },
+        "allowlist": {
+          "users": []
+        }
+      },
+      "group": {
+        "mode": "open",
+        "open": {
+          "defaultCanExecuteCommands": true,
+          "commandPermissionOverrides": []
+        },
+        "allowlist": {
+          "users": []
+        }
+      }
+    },
+    "telegram_724d075890b5b1e183c08217": {
+      "direct": {
+        "mode": "open",
+        "open": {
+          "defaultCanExecuteCommands": true,
+          "commandPermissionOverrides": []
+        },
+        "allowlist": {
+          "users": []
+        }
+      },
+      "group": {
+        "mode": "open",
+        "open": {
+          "defaultCanExecuteCommands": true,
+          "commandPermissionOverrides": []
+        },
+        "allowlist": {
+          "users": []
+        }
+      }
+    }
+  },
+  "dsBotBindings": {
+    "telegram_61d29f0e1c0ab11d1b25f1f8": {
+      "direct:1831717928": "session-32662bf8-56be-4aa0-87d9-b52c321b1b0d"
+    }
+  }
+}
