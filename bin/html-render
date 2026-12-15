@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# html-render <file.html> <out.png> [--width 900] — render a local page to ONE clean
+# tall PNG with headless Chromium. No browser window, no chrome — just the page.
+#
+# The old html-to-png is broken (its global playwright lost playwright-core), so this
+# borrows the playwright that a project already has installed.
+set -euo pipefail
+HTML="${1:?usage: html-render <file.html> <out.png> [--width N]}"
+OUT="${2:?usage: html-render <file.html> <out.png> [--width N]}"
+WIDTH=900
+shift 2
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --width) WIDTH="$2"; shift 2;;
+    *) echo "html-render: unknown option $1" >&2; exit 2;;
+  esac
+done
+[ -f "$HTML" ] || { echo "html-render: no such file: $HTML" >&2; exit 1; }
+HABS=$(cd "$(dirname "$HTML")" && pwd)/$(basename "$HTML")
+OABS=$(cd "$(dirname "$OUT")" && pwd)/$(basename "$OUT")
+
+PW=""
+for CAND in \
+  "/Users/nakfaai/Developer/projects/latindance/node_modules" \
+  "/Users/nakfaai/Developer/projects/netbrew/node_modules" \
+  "/Users/nakfaai/Developer/projects/pixwee/frontend/node_modules"; do
+  if [ -d "$CAND/playwright" ] && [ -d "$CAND/playwright-core" ]; then PW="$CAND"; break; fi
+done
+[ -n "$PW" ] || { echo "html-render: no playwright found in a project node_modules" >&2; exit 1; }
+
+NODE_PATH="$PW" node - "$HABS" "$OABS" "$WIDTH" <<'JS'
+const { chromium } = require('playwright');
+(async () => {
+  const [html, out, width] = process.argv.slice(2);
+  const b = await chromium.launch();
+  const p = await b.newPage({ viewport: { width: Number(width), height: 1400 }, deviceScaleFactor: 2 });
+  await p.goto('file://' + html, { waitUntil: 'load' });
+  await p.waitForTimeout(400);
+  const h = await p.evaluate(() => document.body.scrollHeight);
+  await p.screenshot({ path: out, fullPage: true });
+  await b.close();
+  console.log('html-render: ' + out + ' (' + width + 'x' + h + ')');
+})().catch(e => { console.error('html-render: ' + e.message); process.exit(1); });
+JS

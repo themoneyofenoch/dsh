@@ -1,0 +1,6 @@
+#!/bin/bash
+# Clipboard vision MCP — reads the Groq key from the private key file.
+KEY=$(cat "$HOME/Developer/private_keys/groq-api.key" 2>/dev/null | tr -d '[:space:]')
+[ -z "$KEY" ] && { echo "groq key file missing" >&2; exit 1; }
+export GROQ_API_KEY="$KEY"
+exec "$HOME/.opencode/plugins/clipboard-vision-mcp/.venv/bin/python" -m clipboard_vision_mcp

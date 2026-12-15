@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Runs telegram-watch every 2 minutes forever. launchd keeps THIS alive
+# (KeepAlive), so the phone line is watched even while DS Bot is wedged.
+while true; do
+  /bin/bash "$HOME/.dsh/bin/telegram-watch" >/dev/null 2>&1
+  sleep 120
+done

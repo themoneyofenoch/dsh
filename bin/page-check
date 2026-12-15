@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# page-check <file.html> — proof that a phone page works: every day tab switches,
+# nothing runs off the edge at 320/390, no page errors, and how tall each day is.
+set -euo pipefail
+HTML="${1:?usage: page-check <file.html>}"
+[ -f "$HTML" ] || { echo "page-check: no such file: $HTML" >&2; exit 1; }
+HABS=$(cd "$(dirname "$HTML")" && pwd)/$(basename "$HTML")
+
+PW=""
+for CAND in \
+  "/Users/nakfaai/Developer/projects/latindance/node_modules" \
+  "/Users/nakfaai/Developer/projects/netbrew/node_modules" \
+  "/Users/nakfaai/Developer/projects/pixwee/frontend/node_modules"; do
+  if [ -d "$CAND/playwright" ] && [ -d "$CAND/playwright-core" ]; then PW="$CAND"; break; fi
+done
+[ -n "$PW" ] || { echo "page-check: no playwright found" >&2; exit 1; }
+
+NODE_PATH="$PW" node - "$HABS" <<'JS'
+const { chromium } = require('playwright');
+(async () => {
+  const [html] = process.argv.slice(2);
+  const b = await chromium.launch();
+  let bad = 0;
+
+  for (const w of [320, 390]) {
+    const p = await b.newPage({ viewport: { width: w, height: 844 }, deviceScaleFactor: 1 });
+    await p.goto('file://' + html, { waitUntil: 'load' });
+    await p.waitForTimeout(200);
+    const r = await p.evaluate(() => ({
+      sw: document.documentElement.scrollWidth,
+      vw: window.innerWidth,
+      wide: [...document.querySelectorAll('body *')]
+        .filter(el => el.getBoundingClientRect().right > window.innerWidth + 1).length,
+    }));
+    const ok = r.sw <= r.vw + 1 && r.wide === 0;
+    if (!ok) bad++;
+    console.log(`${w}px: ${ok ? 'clean' : 'OVERFLOW'} (scroll ${r.sw}/${r.vw}, ${r.wide} wide nodes)`);
+    await p.close();
+  }
+
+  const p = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+  const errs = [];
+  p.on('pageerror', e => errs.push(e.message));
+  await p.goto('file://' + html, { waitUntil: 'load' });
+  await p.waitForTimeout(200);
+
+  const tabs = await p.$$('#tabs button');
+  if (tabs.length === 0) { console.log('tabs: none'); await b.close(); process.exit(1); }
+  for (let i = 0; i < tabs.length; i++) {
+    await p.click(`#tabs button:nth-of-type(${i + 1})`);
+    await p.waitForTimeout(250);
+    const st = await p.evaluate(() => ({
+      shown: [...document.querySelectorAll('.day')].filter(d => !d.hidden).length,
+      h: document.body.scrollHeight,
+    }));
+    const ok = st.shown === 1;
+    if (!ok) bad++;
+    console.log(`tab ${i + 1}: ${ok ? 'one day shown' : 'BROKEN (' + st.shown + ')'} · page ${st.h}px`);
+  }
+  console.log(errs.length ? 'page errors: ' + errs.join(' | ') : 'no page errors');
+  await b.close();
+  process.exit(bad ? 1 : 0);
+})().catch(e => { console.error('page-check: ' + e.message); process.exit(1); });
+JS

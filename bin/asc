@@ -25,11 +25,32 @@ if (!path || !path.startsWith('/')) {
   console.error('usage: asc token | asc GET|POST /v1/path [json]  (path must start with /v1/)');
   process.exit(2);
 }
-const res = await fetch('https://api.appstoreconnect.apple.com' + path, {
-  method: cmd.toUpperCase(),
-  headers: { Authorization: 'Bearer ' + token(), 'Content-Type': 'application/json' },
-  body: body || undefined,
-});
-const txt = await res.text();
-if (!res.ok) { console.error('HTTP ' + res.status + ' ' + txt.slice(0, 800)); process.exit(1); }
+// Apple answers 500 for a few seconds at a time; a single failed call is not the app's fault.
+// Retry those (and 429) with backoff, then say plainly that Apple failed.
+async function callOnce(method, p, body) {
+  const res = await fetch('https://api.appstoreconnect.apple.com' + p, {
+    method,
+    headers: { Authorization: 'Bearer ' + token(), 'Content-Type': 'application/json' },
+    body: body || undefined,
+  });
+  return { status: res.status, txt: await res.text() };
+}
+let out = null;
+const TRIES = 5;
+for (let i = 1; i <= TRIES; i++) {
+  out = await callOnce(cmd.toUpperCase(), path, body);
+  const retryable = out.status >= 500 || out.status === 429;
+  if (!retryable) break;
+  if (i < TRIES) {
+    const wait = 300 * i * i;
+    process.stderr.write('asc: Apple answered ' + out.status + ', retry ' + i + '/' + (TRIES - 1) + ' in ' + wait + 'ms\n');
+    await new Promise((r) => setTimeout(r, wait));
+  }
+}
+const txt = out.txt;
+if (out.status >= 500 || out.status === 429) {
+  console.error('ASC-API-FAILED HTTP ' + out.status + ' after ' + TRIES + ' tries — this is Apple\'s side, not the app. ' + txt.slice(0, 300));
+  process.exit(3);
+}
+if (out.status < 200 || out.status >= 300) { console.error('HTTP ' + out.status + ' ' + txt.slice(0, 800)); process.exit(1); }
 try { console.log(JSON.stringify(JSON.parse(txt), null, 1)); } catch { console.log(txt); }

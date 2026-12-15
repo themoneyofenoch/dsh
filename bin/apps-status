@@ -824,8 +824,8 @@ function renderPage(payload) {
 </head>
 <body>
 <div class="wrap">
-  <nav class="nav3" aria-label="Sections"><a href="file:///Users/nakfaai/output/PRIORITIES.html"><span class="n">1</span>Priorities</a><a href="file:///Users/nakfaai/output/apps/status.html" class="on"><span class="n">2</span>Store status</a><a href="file:///Users/nakfaai/output/what-is-next.html"><span class="n">3</span>What is next</a><a href="file:///Users/nakfaai/output/apps/after-live.html"><span class="n">4</span>After live</a></nav>
-  <div style="margin:0 0 20px"><a class="pagetab" href="file:///Users/nakfaai/output/projects/status.html">Projects · hintza · salsa · books &#8594;</a> <a class="pagetab" href="file:///Users/nakfaai/output/apps/evidence.html">Owner evidence · what each Bot proved &#8594;</a></div>
+  <nav class="nav3" aria-label="Sections"><a href="file:///Users/nakfaai/output/PRIORITIES.html"><span class="n">1</span>Priorities</a><a href="file:///Users/nakfaai/output/apps/status.html" class="on"><span class="n">2</span>Store status</a><a href="file:///Users/nakfaai/output/what-is-next.html"><span class="n">3</span>What is next</a><a href="file:///Users/nakfaai/output/apps/after-live.html"><span class="n">4</span>After live</a><a href="file:///Users/nakfaai/output/apps/inventory.html"><span class="n">5</span>Inventory</a></nav>
+  <div style="margin:0 0 20px"><a class="pagetab" href="file:///Users/nakfaai/output/projects/status.html">Projects · hintza · salsa · books &#8594;</a> <a class="pagetab" href="file:///Users/nakfaai/output/apps/evidence.html">Owner evidence · what each Bot proved &#8594;</a> <a class="pagetab" href="file:///Users/nakfaai/output/apps/inventory.html">Inventory · the checklist per app &#8594;</a></div>
   <h1>What is missing, app by app</h1>
   <p class="stamp">Checked ${esc(checked)} America/Chicago · Apple API, Google Play API, Xcode Cloud API, folders on the Mac</p>
   <div class="bar"></div>

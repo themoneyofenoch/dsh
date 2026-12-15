@@ -68,3 +68,23 @@ Optional step two: move the long reasoning inside **Rules — Absolute** (13,294
 ## 6. Skills registry (procedures, loaded on demand)
 
 `e2e-test` · `device-test` · `gpp` · `bs` · `app-store-ship` · `plugin-test` · `plugin-workflow` · `plugin-release` · `plugin-write` · `plugin-upgrade` · `plugin-fleet-sweep` · `plugin-runtime-debug` · `plugin-heavy-dep` · `generic-migration` · `dsh-upgrade-audit` · `dsh-benchmark-case` · `office` · `office-docx` · `office-xlsx` · `office-pptx` · `office-render` · `office-export-pdf` · `office-recalculate`
+
+
+## 📚 WHERE KNOWLEDGE LIVES (moved out of AGENTS.md 2026-11-27)
+
+## 📚 WHERE KNOWLEDGE LIVES — ONE HOME FOR EVERYTHING (locked 2026-10-20)
+
+Every rule, fact and procedure has exactly one home. Before writing anything anywhere, take the first question that fits — and write it in that home only:
+
+1. Must **every Bot obey it in every task**? → this file, `~/.dsh/AGENTS.md`. Short rule lines only.
+2. Is it a **repeatable procedure** with steps? → a skill at `~/.dsh/skills/<name>/SKILL.md`, plus one pointer line in this file.
+3. Is it true **only inside one room**? → that room's **notice**. Its members read it every round; Bots in their own chats never see it.
+4. Is it true **only inside one app or project**? → that project's `AGENTS.md` (loaded from the git root down to the working folder).
+5. Is it **one short fact several Bots need**? → **team memory** (300 characters an entry; detail into a topic).
+6. Is it **one Bot's own detail**? → that Bot's **memory**, long detail into a topic.
+7. Is it **what happened**? → it stays in chat; `read_own_chat` opens it again.
+
+Never: a rule that lives only in chat · a build recipe in memory · a long how-to in this file with no pointer · a room-only rule in this file.
+
+When each home is read: this file and project files at the **first request of a session** (together inside a 64 KB budget) · memory in the **system prompt**, frozen at session start · a room notice **every round in that room** · a skill **only when it is loaded**. Full map, sizes and the split plan: `/Users/nakfaai/.dsh/STRUCTURE.md`.
+

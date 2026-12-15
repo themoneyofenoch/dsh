@@ -1,0 +1,364 @@
+#!/usr/bin/env python3
+"""inventory-page — the Inventory tab: one card per app, its icon, its to-dos.
+
+Reads /Users/nakfaai/output/inventory/<app>.md (the source of truth, written and
+kept current by the App Inventory Bot) and writes
+/Users/nakfaai/output/apps/inventory.html — a light page with one card per app:
+icon, name, counts, the biggest gap, then the lines still to do (MISSING first,
+then PARTIAL) and the Bot or room that fixes each one.
+
+  inventory-page            read + write the page
+  inventory-page --open     also print the file path
+"""
+import html
+import os
+import re
+import sys
+from datetime import datetime
+
+INV = "/Users/nakfaai/output/inventory"
+OUT = "/Users/nakfaai/output/apps/inventory.html"
+ICONS = "/Users/nakfaai/output/app-icons/small"
+
+APPS = [
+    ("kalkidan", "Kalkidan", "com.kalkidan.app"),
+    ("geezeasy", "GeezEasy", "com.geezeasy.app"),
+    ("pixwee", "Pixwee", "com.pixwee.app"),
+    ("netbrew", "Netbrew", "com.silki.app"),
+    ("latindance", "Latindance", "ai.latindance.app"),
+]
+
+LINE_RE = re.compile(r"^- \*\*(HAVE|PARTIAL|MISSING|not checked)\*\* — (.*)$")
+
+
+def cap(s):
+    return s[:1].upper() + s[1:] if s else s
+
+
+def esc(s):
+    return html.escape(s, quote=False)
+
+
+def clean(s):
+    s = re.sub(r"\*\*(.+?)\*\*", r"\1", s)
+    s = s.replace("`", "")
+    return s.strip()
+
+
+def read_app(slug):
+    path = os.path.join(INV, slug + ".md")
+    title, store = "", ""
+    biggest = ""
+    items = []
+    try:
+        with open(path, encoding="utf-8") as f:
+            lines = f.read().splitlines()
+    except FileNotFoundError:
+        return None
+    for raw in lines:
+        if raw.startswith("# "):
+            title = raw[2:].strip()
+        if raw.startswith("Store state today:"):
+            store = clean(raw[len("Store state today:"):]).strip()
+        if raw.startswith("Biggest gap:"):
+            biggest = clean(raw[len("Biggest gap:"):]).strip()
+        m = LINE_RE.match(raw)
+        if not m:
+            continue
+        status, rest = m.group(1), m.group(2)
+        text, owner = rest, ""
+        if " — fix: " in rest:
+            text, owner = rest.rsplit(" — fix: ", 1)
+        text = re.split(r" — evidence: ", text, 1)[0]
+        items.append({
+            "status": status,
+            "text": clean(text).rstrip(" .") + ".",
+            "owner": clean(owner).strip(),
+        })
+    return {"slug": slug, "title": title, "store": store,
+            "biggest": biggest, "items": items}
+
+
+def read_changes():
+    """slug -> list of (date, text) from changes.md"""
+    out = {}
+    path = os.path.join(INV, "changes.md")
+    try:
+        lines = open(path, encoding="utf-8").read().splitlines()
+    except FileNotFoundError:
+        return out
+    slug = None
+    for raw in lines:
+        if raw.startswith("## "):
+            slug = raw[3:].strip()
+            out.setdefault(slug, [])
+        elif slug and raw.startswith("- "):
+            body = raw[2:].strip()
+            if " · " in body:
+                date, text = body.split(" · ", 1)
+                out[slug].append((date.strip(), text.strip()))
+    return out
+
+
+MUST_RE = re.compile(r"^(\d+)\.\s+(.*)$")
+
+
+def read_mustdo(slug):
+    """The "## What must be done" numbered lines: (text, owner)."""
+    path = os.path.join(INV, slug + ".md")
+    out, on = [], False
+    try:
+        lines = open(path, encoding="utf-8").read().splitlines()
+    except FileNotFoundError:
+        return out
+    for raw in lines:
+        if raw.startswith("## "):
+            on = raw.strip().lower() == "## what must be done"
+            continue
+        if not on:
+            continue
+        m = MUST_RE.match(raw.strip())
+        if not m:
+            continue
+        body = m.group(2).strip()
+        owner = ""
+        if " — " in body:
+            body, owner = body.rsplit(" — ", 1)
+        out.append({"text": clean(body).rstrip(" .") + ".",
+                    "owner": clean(owner).strip()})
+    return out
+
+
+def counts(items):
+    c = {"HAVE": 0, "PARTIAL": 0, "MISSING": 0, "not checked": 0}
+    for it in items:
+        c[it["status"]] = c.get(it["status"], 0) + 1
+    return c
+
+
+def card(app):
+    slug, name, package = app
+    data = read_app(slug)
+    if data is None:
+        return f'<div class="card"><div class="chead"><div class="nm">{esc(name)}</div></div>' \
+               f'<p class="muted">No inventory file yet at {esc(INV)}/{esc(slug)}.md</p></div>'
+    c = counts(data["items"])
+    total = len(data["items"])
+    order = ["MISSING", "PARTIAL", "not checked"]
+    todo = [i for s in order for i in data["items"] if i["status"] == s]
+    rows = []
+    for it in todo:
+        st = it["status"]
+        dot = {"MISSING": "dr", "PARTIAL": "da", "not checked": "dn"}[st]
+        tag = {"MISSING": "To do", "PARTIAL": "Partly", "not checked": "Not checked"}[st]
+        own = f'<span class="own">{esc(it["owner"])}</span>' if it["owner"] and it["owner"] != "—" else ""
+        rows.append(
+            f'<div class="row"><span class="dot {dot}"></span>'
+            f'<div class="rt"><div class="t">{esc(it["text"])}</div>'
+            f'<div class="rmeta"><span class="tag {dot}">{tag}</span>{own}</div></div></div>'
+        )
+    icon = os.path.join(ICONS, slug + ".png")
+    img = f'<img src="file://{icon}" alt="" width="52" height="52">' if os.path.exists(icon) else ""
+    ch = read_changes().get(slug, [])
+    chg = ""
+    if ch:
+        items_html = "".join(f'<li>{esc(t.replace(chr(96), ""))}</li>' for _d, t in ch)
+        chg = f'<div class="chg changes-block"><div class="chghead">Changed — {esc(ch[0][0])}</div><ul>{items_html}</ul></div>'
+    md = read_mustdo(slug)
+    mrows = []
+    for m in md:
+        own = f'<span class="own">{esc(m["owner"])}</span>' if m["owner"] else ""
+        mrows.append(f'<li><span class="mt">{esc(m["text"])}</span>{own}</li>')
+    mustdo = ""
+    if mrows:
+        mustdo = ('<div class="todo"><div class="todohead">What must be done'
+                  f' — {len(mrows)} {"thing" if len(mrows) == 1 else "things"}</div>'
+                  f'<ol>{"".join(mrows)}</ol></div>')
+    store = f'<div class="pkg">{esc(package)}</div>'
+    fold = (f'<details class="fold"><summary>The full checklist — {total} lines · '
+            f'{c["HAVE"]} have, {c["PARTIAL"]} partly, {c["MISSING"]} missing, '
+            f'{c["not checked"]} not checked</summary>'
+            f'<div class="rows">{"".join(rows)}</div></details>')
+    return f'''<div class="card">
+  <div class="chead">{img}<div><div class="nm">{esc(name)}</div>{store}</div></div>
+  {chg}
+  {mustdo}
+  {fold}
+</div>'''
+
+
+def write_index(all_items, totals):
+    """The index file: what must be done per app, then the counts, then where the evidence sits."""
+    blocks, total_must, counts_lines = [], 0, []
+    for slug, name, _pkg in APPS:
+        data = read_app(slug)
+        items = data["items"] if data else []
+        c = counts(items)
+        md = read_mustdo(slug)
+        total_must += len(md)
+        lines = [f"### {name} — {len(md)} {'thing' if len(md) == 1 else 'things'} to do", ""]
+        for n, m in enumerate(md, 1):
+            own = f" — {m['owner']}" if m["owner"] else ""
+            lines.append(f"{n}. {m['text'].rstrip('.')}{own}")
+        if not md:
+            lines.append("1. Nothing on the list. Every line below is have or not checked.")
+        lines.append("")
+        lines.append(f"{len(items)} lines checked: {c['HAVE']} have, {c['PARTIAL']} partly, "
+                     f"{c['MISSING']} missing, {c['not checked']} not checked.")
+        blocks.append("\n".join(lines))
+    body = "\n\n".join(blocks)
+    text = f"""# App inventory — index
+
+What must be done, in plain words, per app. Each line below it in that app's own file carries its evidence and the one Bot that fixes it.
+Checked 2026-11-16 against the real repo, the live site or the installed app, and both store APIs.
+
+## What must be done — {total_must} things across the five apps
+
+{body}
+
+## All five together
+
+{all_items} lines checked: {totals['HAVE']} have, {totals['PARTIAL']} partly, {totals['MISSING']} missing, {totals['not checked']} not checked.
+
+The one must in every app: the guide box Ammaniel ordered — four or five plain lines of what the app gives, once on first open, and reachable again from a "?" control. Only Netbrew has part of it.
+
+## Not checked — the taps no Bot has made
+
+A purchase unlocking a plan, restore, cancel, a delete-account removal, a push arriving, the offline screen, and both store privacy questionnaires. Each app file names the Tester that makes them.
+
+## Files
+
+- Kalkidan — /Users/nakfaai/output/inventory/kalkidan.md
+- GeezEasy — /Users/nakfaai/output/inventory/geezeasy.md
+- Pixwee — /Users/nakfaai/output/inventory/pixwee.md
+- Netbrew — /Users/nakfaai/output/inventory/netbrew.md
+- Latindance — /Users/nakfaai/output/inventory/latindance.md
+
+Evidence shots (each live site at 390×844 and at the Duo width 884×1104) sit in /Users/nakfaai/output/inventory/evidence/.
+What moved, and what proved it: /Users/nakfaai/output/inventory/changes.md — the page shows it at the top of each app.
+
+The same list as a page with each app's icon: file:///Users/nakfaai/output/apps/inventory.html — rebuilt from these five files by ~/.dsh/bin/inventory-page.
+"""
+    path = os.path.join(INV, "index.md")
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(text)
+    return path
+
+
+def main():
+    apps = [card(a) for a in APPS]
+    must_total = sum(len(read_mustdo(a[0])) for a in APPS)
+    all_items = sum(len(read_app(a[0])["items"]) if read_app(a[0]) else 0 for a in APPS)
+    totals = {"HAVE": 0, "PARTIAL": 0, "MISSING": 0, "not checked": 0}
+    for a in APPS:
+        d = read_app(a[0])
+        if d:
+            for k, v in counts(d["items"]).items():
+                totals[k] += v
+    stamp = datetime.now().strftime("%Y-%m-%d %H:%M")
+    idx = write_index(all_items, totals)
+    page = f'''<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Inventory — what each app must carry</title>
+<style>
+  :root{{ --ink:#14171b; --muted:#5c646f; --line:#dfe3e8; --bg:#f7f8fa; --card:#ffffff;
+          --red:#c0261f; --amber:#8a5a00; --green:#0b7a45; --grey:#5c646f; }}
+  *{{box-sizing:border-box}}
+  body{{margin:0;background:var(--bg);color:var(--ink);padding:30px 20px 60px;
+       font:17.5px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+       font-weight:500;-webkit-font-smoothing:antialiased}}
+  .wrap{{max-width:1180px;margin:0 auto}}
+  h1{{font-size:32px;margin:0 0 6px;letter-spacing:-.02em;font-weight:800}}
+  .stamp{{color:var(--muted);font-size:14.5px;font-weight:650;margin:0 0 14px}}
+  .bar{{height:6px;border-radius:99px;margin:0 0 20px;
+       background:linear-gradient(90deg,#2ee6a8,#22d3ee 16%,#ffd447 34%,#ff9e3d 48%,#ff3d6e 62%,#ff3d7f 76%,#c22bff)}}
+  nav.nav3{{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 18px}}
+  nav.nav3 a{{display:inline-flex;align-items:center;gap:8px;text-decoration:none;color:#14171b;
+       background:#fff;border:1px solid #c9d0d9;border-radius:12px;padding:9px 14px;font-weight:800;font-size:15px}}
+  nav.nav3 a.on{{background:#14171b;color:#fff;border-color:#14171b}}
+  nav.nav3 .n{{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;
+       border-radius:50%;background:#eef1f5;color:#14171b;font-size:12px;font-weight:800}}
+  nav.nav3 a.on .n{{background:#fff;color:#14171b}}
+  .sum{{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 18px;margin:0 0 18px}}
+  .sum b{{font-weight:800}}
+  .grid{{display:grid;grid-template-columns:repeat(auto-fit,minmax(430px,1fr));gap:16px}}
+  .card{{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 20px}}
+  .chead{{display:flex;align-items:center;gap:14px;margin-bottom:12px}}
+  .chead img{{width:52px;height:52px;border-radius:13px;border:1px solid #d7dce3}}
+  .nm{{font-weight:800;font-size:23px;line-height:1.1;letter-spacing:-.01em}}
+  .pkg{{color:var(--muted);font-size:13.5px;font-weight:650}}
+  .chips{{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}}
+  .chip{{font-size:13px;font-weight:800;padding:4px 9px;border-radius:99px}}
+  .chip.ok{{background:#e7f7ee;color:#0b6b3c}}
+  .chip.part{{background:#fff4d6;color:#7a5000}}
+  .chip.no{{background:#fdecea;color:#a1221a}}
+  .chip.nc{{background:#eef1f5;color:#5c646f}}
+  .chip.all{{background:#eaf2ff;color:#15406e}}
+  .chg{{margin:0 0 12px;background:#e9f8ef;border:1px solid #b9e6cc;border-radius:12px;padding:10px 12px}}
+  .chghead{{font-size:11px;letter-spacing:.09em;text-transform:uppercase;font-weight:800;color:#0b6b3c;margin:0 0 6px}}
+  .chg ul{{margin:0;padding-left:18px}}
+  .chg li{{font-size:15px;font-weight:650;line-height:1.4;margin:0 0 4px}}
+  .chg li:last-child{{margin-bottom:0}}
+  .gap{{margin:0 0 12px;font-size:16px;font-weight:700;line-height:1.35;background:#fff8e6;
+       border-left:5px solid #d99100;border-radius:10px;padding:9px 12px}}
+  .gap .gl{{display:inline-block;font-size:11px;letter-spacing:.09em;text-transform:uppercase;
+       font-weight:800;color:#fff;background:#d99100;border-radius:6px;padding:2px 7px;margin-right:7px}}
+  .todo{{margin:0 0 14px;background:#fff;border:1px solid #e3c9c5;border-left:6px solid #d9483d;
+       border-radius:12px;padding:11px 14px 12px}}
+  .todohead{{font-size:11px;letter-spacing:.09em;text-transform:uppercase;font-weight:800;
+       color:#a1221a;margin:0 0 8px}}
+  .todo ol{{margin:0;padding-left:22px}}
+  .todo li{{font-size:17px;font-weight:700;line-height:1.42;margin:0 0 9px;padding-left:2px}}
+  .todo li:last-child{{margin-bottom:0}}
+  .todo .mt{{display:block}}
+  .todo .own{{display:inline-block;margin-top:4px;color:#3b434d;font-size:13px;font-weight:750;
+       background:#eef1f5;border-radius:7px;padding:2px 7px}}
+  details.fold{{margin:6px 0 0;border-top:1px solid var(--line);padding-top:10px}}
+  details.fold summary{{cursor:pointer;font-size:14px;font-weight:750;color:#0b5bb5;
+       list-style:revert;padding:4px 0}}
+  details.fold[open] summary{{margin-bottom:10px}}
+  .rows{{display:flex;flex-direction:column;gap:10px}}
+  .row{{display:flex;gap:10px;align-items:flex-start}}
+  .dot{{width:11px;height:11px;border-radius:50%;margin-top:6px;flex:0 0 auto}}
+  .dr{{background:#d9483d}} .da{{background:#d19a00}} .dn{{background:#a9b2bd}}
+  .rt{{min-width:0}}
+  .t{{font-size:16.5px;font-weight:650;line-height:1.4}}
+  .rmeta{{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-top:4px}}
+  .tag{{font-size:11px;letter-spacing:.06em;text-transform:uppercase;font-weight:800;color:#fff;border-radius:6px;padding:2px 6px}}
+  .tag.dr{{background:#d9483d}} .tag.da{{background:#d99100}} .tag.dn{{background:#8b95a1}}
+  .own{{color:#3b434d;font-size:13px;font-weight:750;background:#eef1f5;border-radius:7px;padding:2px 7px}}
+  .note{{color:var(--muted);font-size:15px;margin:18px 0 0}}
+  a{{color:#0b5bb5}}
+  @media (max-width:520px){{ .grid{{grid-template-columns:1fr}} body{{padding:20px 12px 50px}} h1{{font-size:26px}} }}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="nav3" aria-label="Sections"><a href="file:///Users/nakfaai/output/PRIORITIES.html"><span class="n">1</span>Priorities</a><a href="file:///Users/nakfaai/output/apps/status.html"><span class="n">2</span>Store status</a><a href="file:///Users/nakfaai/output/what-is-next.html"><span class="n">3</span>What is next</a><a href="file:///Users/nakfaai/output/apps/after-live.html"><span class="n">4</span>After live</a><a href="file:///Users/nakfaai/output/apps/inventory.html" class="on"><span class="n">5</span>Inventory</a></nav>
+  <h1>Inventory — what each app must carry</h1>
+  <p class="stamp">Built from the five inventory files · {stamp} America/Chicago · repo, live site and both store APIs</p>
+  <div class="bar"></div>
+  <div class="sum">Across all five: <b>{must_total} things must be done</b>. Behind them sit <b>{all_items} checklist lines</b> — <b>{totals["HAVE"]} have</b>, <b>{totals["PARTIAL"]} partly</b>, <b>{totals["MISSING"]} missing</b>, <b>{totals["not checked"]} not checked</b>. Files and their evidence: <a href="file:///Users/nakfaai/output/inventory/index.md">inventory/index.md</a>.</div>
+  <div class="grid">
+    {''.join(apps)}
+  </div>
+  <p class="note">Every line above comes from that app's own file in /Users/nakfaai/output/inventory/ — the evidence and the fixing Bot for each one are in the file. The page is rebuilt from those files, so a fix reported by a room changes the page.</p>
+</div>
+</body>
+</html>
+'''
+    os.makedirs(os.path.dirname(OUT), exist_ok=True)
+    with open(OUT, "w", encoding="utf-8") as f:
+        f.write(page)
+    print(OUT)
+    print(idx)
+    if "--open" in sys.argv:
+        print(f"file://{OUT}")
+
+
+if __name__ == "__main__":
+    main()

@@ -12,3 +12,4 @@ These sit above everything else. When any other text disagrees, these win.
 8. Talk it first: questions and a plan before any build.
 9. Safari only. Never Chrome.
 10. Plain short sentences, his words, no jargon, no tables unless the numbers need columns.
+11. **gogo** means push the code, deploy, start the Xcode build on Apple, then TestFlight — never Submit. Act on it only in the turn he says it; a bare push builds nothing.

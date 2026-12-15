@@ -2,40 +2,39 @@
   "name": "dsh-profile-desktop",
   "private": true,
   "dependencies": {
-    "@deepseek-ai/dsh-subagent-claude-code": "0.2.2-rc.3",
-    "@deepseek-ai/dsh-subagent-codex": "0.2.2-rc.3",
-    "@leon___/dsh-client-liang-intensity-skin": "0.1.16",
+    "@deepseek-ai/dsh-experimental-voice-input-bundle": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-subagent-claude-code": "0.3.0-rc.2",
+    "@deepseek-ai/dsh-subagent-codex": "0.3.0-rc.2",
     "@zseven-w/dsh-android": "0.1.0-rc.13",
     "@zseven-w/dsh-ios": "0.1.0-rc.12",
-    "ds-bot": "0.3.6",
-    "dsh-better-sidebar": "0.32.1",
-    "dsh-media-desk": "2.7.1",
-    "dshmarket": "1.73.19"
+    "ds-bot": "0.4.13",
+    "dsh-better-sidebar": "0.35.0",
+    "dsh-media-desk": "2.7.2",
+    "dshmarket": "1.88.1"
   },
   "dsh": {
     "profile": {
       "bundles": [
         "@deepseek-ai/dsh-base",
         "@deepseek-ai/dsh-web-app",
-        "@deepseek-ai/dsh-experimental-voice-input-bundle",
-        "@deepseek-ai/dsh-experimental-plugin-market-bundle",
-        "@deepseek-ai/dsh-experimental-auto-review",
-        "@deepseek-ai/dsh-experimental-forge-bundle",
         "@zseven-w/dsh-ios",
-        "dshmarket",
         "@zseven-w/dsh-android",
+        "@deepseek-ai/dsh-experimental-voice-input-bundle",
+        "dshmarket",
         "ds-bot",
-        "@deepseek-ai/dsh-personalized-recommendations",
         "@deepseek-ai/dsh-experimental-inspector-profile",
-        "@deepseek-ai/dsh-cua-bundle",
-        "@deepseek-ai/dsh-experimental-session-titles-bundle",
-        "@deepseek-ai/dsh-subagent-codex",
-        "@deepseek-ai/dsh-subagent-claude-code",
-        "@leon___/dsh-client-liang-intensity-skin",
-        "dsh-better-sidebar",
-        "dsh-media-desk",
+        "@deepseek-ai/dsh-timeline",
         "@deepseek-ai/dsh-experimental-badge-skill-bundle",
-        "@deepseek-ai/dsh-deepseek-chat-import"
+        "@deepseek-ai/dsh-experimental-auto-review",
+        "@deepseek-ai/dsh-experimental-cot-translation-bundle",
+        "@deepseek-ai/dsh-experimental-session-titles-bundle",
+        "@deepseek-ai/dsh-experimental-plugin-market-bundle",
+        "@deepseek-ai/dsh-read-aloud-bundle",
+        "@deepseek-ai/dsh-experimental-forge-bundle",
+        "@deepseek-ai/dsh-client-ui-connectors",
+        "@deepseek-ai/dsh-office-frame-forwarding-bundle",
+        "dsh-better-sidebar",
+        "@deepseek-ai/dsh-session-auto-resume"
       ]
     }
   }

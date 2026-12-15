@@ -8,7 +8,10 @@
 //   node scripts/ship.mjs shots <dir> [--type=X]   upload screenshots (sorted by name)
 //   node scripts/ship.mjs validate                 Apple's own validation, read the result
 //
-// It never submits for review. Submit stays a human click.
+// Play: play-state, play-preflight (what Play will judge), play-submit <code> --submit-now
+// (the release press after Ammaniel says "submit now"; a draft app is refused with Console steps).
+//
+// It never submits for review on its own. Submit runs only with his word recorded.
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -337,7 +340,11 @@ async function testflight() {
 
 // ── Google Play (androidpublisher v3, service account) ──────────────────────────────
 const PLAY_KEY = process.env.GOOGLE_PLAY_KEY || path.join(process.env.HOME, 'Developer/private_keys/google-play-key.json');
-const PLAY_PKG = process.env.PLAY_PACKAGE || confSeed.packageName || 'com.silki.app';
+const PLAY_PKG_CONF = process.env.PLAY_PACKAGE || confSeed.packageName || confSeed.playPackage || '';
+function playPkg() {
+  if (!PLAY_PKG_CONF) { console.log('FAIL no Play package for this project — add "packageName" to ship.json'); process.exit(1); }
+  return PLAY_PKG_CONF;
+}
 async function playToken() {
   const sa = JSON.parse(fs.readFileSync(PLAY_KEY, 'utf8'));
   const now = Math.floor(Date.now() / 1000);
@@ -359,34 +366,41 @@ const playApi = async (method, url, body, tok) => {
 };
 async function playOpen() {
   const tok = await playToken();
-  const [s, j] = await playApi('POST', `/applications/${PLAY_PKG}/edits`, null, tok);
+  const [s, j] = await playApi('POST', `/applications/${playPkg()}/edits`, null, tok);
   if (s !== 200) throw new Error('open edit: ' + s + ' ' + JSON.stringify(j).slice(0, 200));
   return { tok, edit: j.id };
 }
 const playClose = async (tok, edit, commit) => {
-  if (commit) await playApi('POST', `/applications/${PLAY_PKG}/edits/${edit}:commit`, null, tok);
-  else await playApi('DELETE', `/applications/${PLAY_PKG}/edits/${edit}`, null, tok);
+  if (!commit) { await playApi('DELETE', `/applications/${playPkg()}/edits/${edit}`, null, tok); return null; }
+  const [st, body] = await playApi('POST', `/applications/${playPkg()}/edits/${edit}:commit`, null, tok);
+  if (st !== 200) {
+    const msg = (body && body.error && body.error.message) || JSON.stringify(body || {}).slice(0, 300);
+    const err = new Error('Play refused the commit ' + st + ': ' + msg);
+    err.playMessage = msg;
+    throw err;
+  }
+  return body;
 };
 
 async function playState() {
   const tok = await playToken();
-  const [s, j] = await playApi('POST', `/applications/${PLAY_PKG}/edits`, null, tok);
-  if (s !== 200) { console.log('app', PLAY_PKG, 'not found in Play (400/404 = create it in the Console UI)'); return; }
-  const [ts, tr] = await playApi('GET', `/applications/${PLAY_PKG}/edits/${j.id}/tracks`, null, tok);
+  const [s, j] = await playApi('POST', `/applications/${playPkg()}/edits`, null, tok);
+  if (s !== 200) { console.log('app', playPkg(), 'not found in Play (400/404 = create it in the Console UI)'); return; }
+  const [ts, tr] = await playApi('GET', `/applications/${playPkg()}/edits/${j.id}/tracks`, null, tok);
   (tr.tracks || []).forEach((t) => console.log('track', t.track, (t.releases || []).map((r) => r.versionCodes + ' ' + r.status).join(', ')));
-  const [ls, l] = await playApi('GET', `/applications/${PLAY_PKG}/edits/${j.id}/listings`, null, tok);
+  const [ls, l] = await playApi('GET', `/applications/${playPkg()}/edits/${j.id}/listings`, null, tok);
   (l.listings || []).forEach((x) => console.log('listing', x.language, '|', x.title, '|', (x.shortDescription || '').slice(0, 40)));
-  await playApi('DELETE', `/applications/${PLAY_PKG}/edits/${j.id}`, null, tok);
+  await playApi('DELETE', `/applications/${playPkg()}/edits/${j.id}`, null, tok);
 }
 
 async function playBundle() {
   const aab = arg;
   if (!aab || !fs.existsSync(aab)) throw new Error('need an .aab path');
   const { tok, edit } = await playOpen();
-  const r = await fetch(`https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/${PLAY_PKG}/edits/${edit}/bundles?uploadType=media`, { method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/octet-stream' }, body: fs.readFileSync(aab) });
+  const r = await fetch(`https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/${playPkg()}/edits/${edit}/bundles?uploadType=media`, { method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/octet-stream' }, body: fs.readFileSync(aab) });
   const j = await r.json();
   console.log('bundle', r.status, 'versionCode', j.versionCode);
-  const [ts] = await playApi('PUT', `/applications/${PLAY_PKG}/edits/${edit}/tracks/internal`, { track: 'internal', releases: [{ status: 'completed', versionCodes: [String(j.versionCode)] }] }, tok);
+  const [ts] = await playApi('PUT', `/applications/${playPkg()}/edits/${edit}/tracks/internal`, { track: 'internal', releases: [{ status: 'completed', versionCodes: [String(j.versionCode)] }] }, tok);
   console.log('internal track', ts === 200 ? 'released' : 'failed ' + ts);
   await playClose(tok, edit, ts === 200);
 }
@@ -419,9 +433,9 @@ async function playInit() {
   if (has('--dry')) return console.log('dry run, nothing written');
   const { tok, edit } = await playOpen();
   try {
-    const current = await playGet(`/applications/${PLAY_PKG}/edits/${edit}/details`, tok).catch(() => null);
+    const current = await playGet(`/applications/${playPkg()}/edits/${edit}/details`, tok).catch(() => null);
     if (current) console.log('current   ', JSON.stringify({ defaultLanguage: current.defaultLanguage, contactEmail: current.contactEmail }));
-    await playSend('PUT', `/applications/${PLAY_PKG}/edits/${edit}/details`, details, tok);
+    await playSend('PUT', `/applications/${playPkg()}/edits/${edit}/details`, details, tok);
     await playClose(tok, edit, true);
     console.log('app details written');
   } catch (e) {
@@ -435,7 +449,7 @@ async function playListing() {
   const language = flag('lang', 'en-US');
   if (has('--show')) {
     const { tok, edit } = await playOpen();
-    const j = await playGet(`/applications/${PLAY_PKG}/edits/${edit}/listings/${language}`, tok);
+    const j = await playGet(`/applications/${playPkg()}/edits/${edit}/listings/${language}`, tok);
     console.log('language ', j.language);
     console.log('title    ', JSON.stringify(j.title), (j.title || '').length, '/30');
     console.log('short    ', JSON.stringify(j.shortDescription), (j.shortDescription || '').length, '/80');
@@ -457,7 +471,7 @@ async function playListing() {
   if (has('--dry')) return console.log('dry run, nothing written');
   const { tok, edit } = await playOpen();
   try {
-    await playSend('PUT', `/applications/${PLAY_PKG}/edits/${edit}/listings/${language}`, body, tok);
+    await playSend('PUT', `/applications/${playPkg()}/edits/${edit}/listings/${language}`, body, tok);
     await playClose(tok, edit, true);
     console.log('listing written');
   } catch (e) {
@@ -480,11 +494,11 @@ async function playShots() {
   if (has('--dry')) return console.log('dry run, nothing uploaded');
   const { tok, edit } = await playOpen();
   try {
-    const [cleared] = await playApi('DELETE', `/applications/${PLAY_PKG}/edits/${edit}/listings/${language}/${type}`, null, tok);
+    const [cleared] = await playApi('DELETE', `/applications/${playPkg()}/edits/${edit}/listings/${language}/${type}`, null, tok);
     console.log('cleared old', type, cleared);
     for (const f of files) {
       const mime = /\.png$/i.test(f) ? 'image/png' : 'image/jpeg';
-      const r = await fetch(`https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/${PLAY_PKG}/edits/${edit}/listings/${language}/${type}?uploadType=media`, {
+      const r = await fetch(`https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/${playPkg()}/edits/${edit}/listings/${language}/${type}?uploadType=media`, {
         method: 'POST',
         headers: { Authorization: 'Bearer ' + tok, 'Content-Type': mime },
         body: fs.readFileSync(path.join(dir, f)),
@@ -503,14 +517,14 @@ async function playShots() {
 
 async function playTrackShow() {
   const tok = await playToken();
-  const [s, j] = await playApi('POST', `/applications/${PLAY_PKG}/edits`, null, tok);
+  const [s, j] = await playApi('POST', `/applications/${playPkg()}/edits`, null, tok);
   if (s !== 200) throw new Error('open edit: ' + s + ' ' + JSON.stringify(j).slice(0, 200));
-  const tr = await playGet(`/applications/${PLAY_PKG}/edits/${j.id}/tracks`, tok);
+  const tr = await playGet(`/applications/${playPkg()}/edits/${j.id}/tracks`, tok);
   for (const t of tr.tracks || []) {
     const rel = (t.releases || []).map((r) => [r.status, r.versionCodes && r.versionCodes.join(','), r.userFraction ? Math.round(r.userFraction * 100) + '%' : ''].filter(Boolean).join(' ')).join(' | ');
     console.log('track', t.track.padEnd(12), rel || '(empty)');
   }
-  await playApi('DELETE', `/applications/${PLAY_PKG}/edits/${j.id}`, null, tok);
+  await playApi('DELETE', `/applications/${playPkg()}/edits/${j.id}`, null, tok);
 }
 
 // Releases: put version codes on a track. Production stays a draft until Ammaniel says --publish.
@@ -540,7 +554,7 @@ async function playTrack() {
   if (has('--dry')) return console.log('dry run, nothing written');
   const { tok, edit } = await playOpen();
   try {
-    await playSend('PUT', `/applications/${PLAY_PKG}/edits/${edit}/tracks/${track}`, { track, releases: [release] }, tok);
+    await playSend('PUT', `/applications/${playPkg()}/edits/${edit}/tracks/${track}`, { track, releases: [release] }, tok);
     await playClose(tok, edit, true);
     console.log('track written', track, status);
   } catch (e) {
@@ -563,15 +577,279 @@ async function playNotes() {
   if (has('--dry')) return console.log('dry run, nothing written');
   const { tok, edit } = await playOpen();
   try {
-    const current = await playGet(`/applications/${PLAY_PKG}/edits/${edit}/tracks/${track}`, tok);
+    const current = await playGet(`/applications/${playPkg()}/edits/${edit}/tracks/${track}`, tok);
     const release = (current.releases || [])[0];
     if (!release) throw new Error('no release on ' + track + ' — run play-track first');
     release.releaseNotes = [{ language, text }];
-    await playSend('PUT', `/applications/${PLAY_PKG}/edits/${edit}/tracks/${track}`, { track, releases: [release] }, tok);
+    await playSend('PUT', `/applications/${playPkg()}/edits/${edit}/tracks/${track}`, { track, releases: [release] }, tok);
     await playClose(tok, edit, true);
     console.log('release notes written');
   } catch (e) {
     await playClose(tok, edit, false);
+    throw e;
+  }
+}
+
+
+// ---------------------------------------------------------------- Play submit
+// Play's track API cannot mark a release "sent for review" while it is a draft:
+// a commit sends the edit, and review starts only for a release whose status is
+// completed (full) or inProgress (staged). A draft release sits in the Console as
+// "changes not yet sent for review" and nothing tells the Bot it did not ship.
+
+const PLAY_DRAFT_APP_STEPS = (pkg) => [
+  'PLAY DRAFT APP — first release goes from the Console, never the API.',
+  'Google refuses an API send until the app has one release on a track.',
+  '  1. Safari -> https://play.google.com/console/u/0/developers/6647209531247794023/app/' + pkg,
+  '  2. Open Production, then Start rollout to Production (or Send for review).',
+  '  3. Say what Play answered; the API takes every release after this one.',
+];
+
+const PLAY_CONSOLE_URL = (pkg) =>
+  'https://play.google.com/console/u/0/developers/6647209531247794023/app/' + pkg + '/publishing';
+
+const playEdition = async () => {
+  const tok = await playToken();
+  const [s, j] = await playApi('POST', `/applications/${playPkg()}/edits`, null, tok);
+  if (s !== 200) throw new Error('open edit: ' + s + ' ' + JSON.stringify(j).slice(0, 200) + ' (400/404 = no Play app for ' + playPkg() + ')');
+  return { tok, edit: j.id };
+};
+
+const playTracks = async (tok, edit) => {
+  const [s, j] = await playApi('GET', `/applications/${playPkg()}/edits/${edit}/tracks`, null, tok);
+  if (s !== 200) throw new Error('read tracks: ' + s);
+  return j.tracks || [];
+};
+
+const playHasAnyRelease = (tracks) =>
+  tracks.some((t) => (t.releases || []).some((r) => (r.versionCodes || []).length));
+
+// What Play will judge before it reviews, read from the API (nothing guessed).
+async function playPreflight() {
+  const { tok, edit } = await playEdition();
+  const pkg = playPkg();
+  const ok = [];
+  const bad = [];
+  try {
+    const [ds, det] = await playApi('GET', `/applications/${pkg}/edits/${edit}/details`, null, tok);
+    if (ds === 200) {
+      (det.contactEmail ? ok : bad).push(det.contactEmail
+        ? 'contact email ' + det.contactEmail
+        : 'no contact email on the app details - run play-init');
+      if (det.contactWebsite) ok.push('contact website ' + det.contactWebsite);
+    } else bad.push('app details unreadable (' + ds + ')');
+
+    const [ls, lj] = await playApi('GET', `/applications/${pkg}/edits/${edit}/listings`, null, tok);
+    const listings = (ls === 200 && lj.listings) || [];
+    const defaultLang = (det && det.defaultLanguage) || 'en-US';
+    if (!listings.length) bad.push('no store listing in any language - run play-listing');
+    for (const l of listings) {
+      const t = l.title || '', sh = l.shortDescription || '', fu = l.fullDescription || '';
+      const name = l.language;
+      if (!t) bad.push(name + ': title empty');
+      else if (t.length > 30) bad.push(name + ': title ' + t.length + '/30 chars');
+      else ok.push(name + ': title ok');
+      if (!sh) bad.push(name + ': short description empty');
+      else if (sh.length > 80) bad.push(name + ': short description ' + sh.length + '/80');
+      if (!fu || fu.length < 80) bad.push(name + ': full description ' + fu.length + ' chars (too thin)');
+      else if (fu.length > 4000) bad.push(name + ': full description ' + fu.length + '/4000');
+      else ok.push(name + ': full description ' + fu.length + '/4000');
+    }
+
+    const defaultListing = listings.find((l) => l.language === defaultLang) || listings[0];
+    const lang = defaultListing ? defaultListing.language : defaultLang;
+    const need = [['icon', 1], ['featureGraphic', 1], ['phoneScreenshots', 2]];
+    for (const [type, min] of need) {
+      const [ims, imj] = await playApi('GET', `/applications/${pkg}/edits/${edit}/listings/${lang}/${type}`, null, tok);
+      const n = (ims === 200 && imj.images) ? imj.images.length : 0;
+      if (n >= min) ok.push(lang + ' ' + type + ' ' + n + '/' + min);
+      else bad.push(lang + ' ' + type + ' ' + n + '/' + min + ' needed - run play-shots');
+    }
+
+    const tracks = await playTracks(tok, edit);
+    const prod = tracks.find((t) => t.track === 'production');
+    for (const t of tracks) {
+      const rel = (t.releases || []).map((r) => (r.versionCodes || []).join(',') + ' ' + r.status).join(' | ');
+      if (rel) console.log('track   ', t.track.padEnd(11), rel);
+    }
+    if (!playHasAnyRelease(tracks)) bad.push('no release on any track - this is still a draft app');
+    if (prod && (prod.releases || []).length) {
+      const r = prod.releases[0];
+      ok.push('production carries ' + (r.versionCodes || []).join(',') + ' as ' + r.status);
+    }
+  } finally {
+    await playApi('DELETE', `/applications/${pkg}/edits/${edit}`, null, tok);
+  }
+
+  for (const line of ok) console.log('OK      ', line);
+  for (const line of bad) console.log('BLOCK   ', line);
+  console.log('NOTE    ', 'target SDK, the 16 KB page rule and App content declarations are not in this API - read them in Play Console.');
+  if (bad.length) {
+    console.log('VERDICT', 'NOT READY - ' + bad.length + ' blocker(s) above');
+    process.exitCode = 1;
+  } else {
+    console.log('VERDICT', 'READY - Play has what it judges; submit needs Ammaniel\'s word');
+  }
+}
+
+// The press. It refuses to run without --submit-now, which is the record that he said it.
+async function playSubmit() {
+  const code = (arg && /^\d+$/.test(arg)) ? arg : flag('code', '');
+  const pkg = playPkg();
+  if (!code || !/^\d+$/.test(String(code))) {
+    throw new Error('usage: play-submit <versionCode> --submit-now   (the number play-bundle printed)');
+  }
+  if (!has('--submit-now')) {
+    console.log('nothing was sent - this command only learns his word, it does not look for it.');
+    console.log('ASK HIM ONCE, then run it again with --submit-now:');
+    let name = pkg;
+    try { const c = loadConf(); if (c.appName) name = c.appName; } catch {}
+    console.log('  Shall I submit ' + name + ' versionCode ' + code + ' to Play production now?');
+    process.exitCode = 1;
+    return;
+  }
+  const rollout = flag('rollout');
+  const notesFile = flag('notes');
+  const language = flag('lang', 'en-US');
+  const fraction = rollout ? Math.max(0, Math.min(100, Number(rollout))) / 100 : null;
+  const status = fraction === null ? 'completed' : 'inProgress';
+  const release = { status, versionCodes: [String(code)] };
+  if (fraction !== null) release.userFraction = fraction;
+  if (notesFile) {
+    if (!fs.existsSync(notesFile)) throw new Error('no notes file at ' + notesFile);
+    release.releaseNotes = [{ language, text: fs.readFileSync(notesFile, 'utf8').trim().slice(0, 500) }];
+  }
+
+  console.log('package  ', pkg);
+  console.log('release  ', JSON.stringify(release).slice(0, 300));
+  if (has('--dry')) return console.log('dry run, nothing sent');
+
+  const { tok, edit } = await playEdition();
+  try {
+    const tracks = await playTracks(tok, edit);
+    if (!playHasAnyRelease(tracks)) {
+      await playApi('DELETE', `/applications/${pkg}/edits/${edit}`, null, tok);
+      for (const line of PLAY_DRAFT_APP_STEPS(pkg)) console.log(line);
+      process.exitCode = 1;
+      return;
+    }
+    const [ts, tj] = await playApi('PUT', `/applications/${pkg}/edits/${edit}/tracks/production`, { track: 'production', releases: [release] }, tok);
+    if (ts !== 200) {
+      await playApi('DELETE', `/applications/${pkg}/edits/${edit}`, null, tok);
+      const msg = (tj && tj.error && tj.error.message) || JSON.stringify(tj || {}).slice(0, 300);
+      console.log('Play refused the track write ' + ts + ': ' + msg);
+      for (const line of PLAY_DRAFT_APP_STEPS(pkg)) console.log(line);
+      process.exitCode = 1;
+      return;
+    }
+    console.log('track written  production', status, code);
+    let committed;
+    try {
+      committed = await playClose(tok, edit, true);
+    } catch (e) {
+      console.log('SEND FAILED - ' + e.message);
+      for (const line of PLAY_DRAFT_APP_STEPS(pkg)) console.log(line);
+      process.exitCode = 1;
+      return;
+    }
+    void committed;
+    // Read the truth back in a fresh edit.
+    const again = await playEdition();
+    try {
+      const now = await playTracks(again.tok, again.edit);
+      const prod = now.find((t) => t.track === 'production');
+      for (const r of (prod && prod.releases) || []) {
+        console.log('production', (r.versionCodes || []).join(','), r.status, r.userFraction ? Math.round(r.userFraction * 100) + '%' : '');
+      }
+    } finally {
+      await playApi('DELETE', `/applications/${pkg}/edits/${again.edit}`, null, again.tok);
+    }
+    console.log('SENT     ', 'production ' + status + ' ' + code + ' committed to Google');
+    console.log('NOTE     ', 'Play does not report review state by API - read the Console publishing overview:');
+    console.log('         ', PLAY_CONSOLE_URL(pkg));
+  } catch (e) {
+    await playApi('DELETE', `/applications/${pkg}/edits/${edit}`, null, tok).catch(() => {});
+    throw e;
+  }
+}
+
+
+// One command from source to a Play track: build the signed bundle, upload it, set the track.
+// The build must already carry a versionCode the Bot chose from the store (see the VERSION NUMBERS rule).
+async function playRelease() {
+  const track = flag('track', 'internal');
+  const notesFile = flag('notes');
+  const language = flag('lang', 'en-US');
+  const wantAab = flag('aab', '');
+  const skipBuild = has('--skip-build');
+  const dry = has('--dry');
+  const pkg = playPkg();
+  const isProd = track === 'production';
+
+  const android = fs.existsSync(path.resolve('android/gradlew')) ? path.resolve('android') : process.cwd();
+  const gradlew = path.join(android, 'gradlew');
+  if (!skipBuild && !fs.existsSync(gradlew)) {
+    throw new Error('no gradlew found in ' + android + ' — run this inside the app folder that holds android/');
+  }
+  let aab = wantAab ? path.resolve(wantAab) : null;
+
+  console.log('package  ', pkg);
+  console.log('track    ', track, isProd ? '(needs --submit-now; without it the release stays a draft)' : '');
+  if (!skipBuild) {
+    console.log('build    ./gradlew bundleRelease in ' + android);
+    if (dry) {
+      console.log('dry run, nothing built and nothing uploaded');
+      return;
+    }
+    execSync('./gradlew bundleRelease --console=plain', { cwd: android, stdio: 'inherit' });
+    aab = null;
+  }
+  if (!aab) {
+    const outDir = path.join(android, 'app/build/outputs/bundle/release');
+    const candidates = fs.existsSync(outDir) ? fs.readdirSync(outDir).filter((f) => f.endsWith('.aab')) : [];
+    if (!candidates.length) throw new Error('no .aab in ' + outDir + ' — did bundleRelease run?');
+    aab = path.join(outDir, candidates.sort().includes('app-release.aab') ? 'app-release.aab' : candidates[0]);
+  }
+  if (!fs.existsSync(aab)) throw new Error('no .aab at ' + aab);
+  console.log('aab      ', aab, Math.round(fs.statSync(aab).size / 1048576) + ' MB');
+  if (dry) { console.log('dry run, nothing uploaded'); return; }
+
+  const { tok, edit } = await playOpen();
+  try {
+    const r = await fetch(`https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/${pkg}/edits/${edit}/bundles?uploadType=media`, {
+      method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/octet-stream' }, body: fs.readFileSync(aab),
+    });
+    const j = await r.json();
+    if (r.status !== 200) {
+      await playApi('DELETE', `/applications/${pkg}/edits/${edit}`, null, tok);
+      throw new Error('bundle upload ' + r.status + ' ' + JSON.stringify(j).slice(0, 300));
+    }
+    const code = String(j.versionCode);
+    console.log('uploaded versionCode', code);
+
+    const release = { status: 'completed', versionCodes: [code] };
+    if (isProd && !has('--submit-now')) release.status = 'draft';
+    const rollout = flag('rollout');
+    if (rollout && isProd) { release.status = has('--submit-now') ? 'inProgress' : 'draft'; release.userFraction = Math.max(0, Math.min(100, Number(rollout))) / 100; }
+    if (notesFile) {
+      if (!fs.existsSync(notesFile)) throw new Error('no notes file at ' + notesFile);
+      release.releaseNotes = [{ language, text: fs.readFileSync(notesFile, 'utf8').trim().slice(0, 500) }];
+    }
+    const [ts, tj] = await playApi('PUT', `/applications/${pkg}/edits/${edit}/tracks/${track}`, { track, releases: [release] }, tok);
+    if (ts !== 200) {
+      await playApi('DELETE', `/applications/${pkg}/edits/${edit}`, null, tok);
+      throw new Error('track write ' + ts + ' ' + JSON.stringify(tj).slice(0, 300));
+    }
+    await playClose(tok, edit, true);
+    console.log('track    ', track, release.status, code, 'committed');
+    if (isProd && release.status === 'draft') {
+      console.log('NOT SENT  the production release is a draft; the press is: storeship play-submit ' + code + ' --submit-now');
+    } else if (isProd) {
+      console.log('SENT     ', 'production ' + release.status + ' ' + code + ' committed to Google');
+    }
+    console.log('next     ', 'Apple side is separate: push to main for Xcode Cloud, then ask him before Submit');
+  } catch (e) {
+    await playApi('DELETE', `/applications/${pkg}/edits/${edit}`, null, tok).catch(() => {});
     throw e;
   }
 }
@@ -685,6 +963,7 @@ const commands = {
   state, init, listing, privacy, category, age, rights, pricing, review, shots, build, upload, attach, testflight, validate,
   'play-state': playState, 'play-init': playInit, 'play-listing': playListing, 'play-shots': playShots,
   'play-bundle': playBundle, 'play-track': playTrack, 'play-notes': playNotes,
+  'play-preflight': playPreflight, 'play-submit': playSubmit, 'play-release': playRelease,
   link,
 };
 if (!commands[cmd]) {

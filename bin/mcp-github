@@ -1,0 +1,6 @@
+#!/bin/bash
+# GitHub MCP — reads the token from the private key file, never from a config.
+TOK=$(cat "$HOME/Developer/private_keys/github-token.txt" 2>/dev/null | tr -d '[:space:]')
+[ -z "$TOK" ] && { echo "github token file missing" >&2; exit 1; }
+export GITHUB_PERSONAL_ACCESS_TOKEN="$TOK"
+exec npx -y @modelcontextprotocol/server-github

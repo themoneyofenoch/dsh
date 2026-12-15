@@ -1,0 +1,97 @@
+#!/bin/bash
+# asc-watch — the newest Apple truth for one app, in one line.
+# Usage: asc-watch <app>        app = kalkidan | geezeasy | pixwee | netbrew | latindance
+#        asc-watch <bundleId>   e.g. com.kalkidan.app
+# Read-only. No uploads, no submits, no writes.
+set -uo pipefail
+
+ASC="$HOME/.dsh/bin/asc"
+
+declare -a NAMES=(kalkidan geezeasy pixwee netbrew latindance)
+declare -a BUNDLES=(com.kalkidan.app com.geezeasy.app com.pixwee.app com.silki.app ai.latindance.app)
+
+arg="${1:-}"
+[ -z "$arg" ] && { echo "usage: asc-watch <kalkidan|geezeasy|pixwee|netbrew|latindance|bundleId>"; exit 2; }
+
+bundle=""
+for i in "${!NAMES[@]}"; do
+  [ "$arg" = "${NAMES[$i]}" ] && bundle="${BUNDLES[$i]}"
+done
+[ -z "$bundle" ] && bundle="$arg"
+
+ERRFILE="$(mktemp /tmp/asc-watch.XXXXXX)"
+app_json=$("$ASC" GET "/v1/apps?limit=5&filter%5BbundleId%5D=${bundle}&fields%5Bapps%5D=name,bundleId" 2>"$ERRFILE")
+asc_rc=$?
+if [ "$asc_rc" -eq 3 ] || [ -z "$app_json" ]; then
+  echo "APPLE-API-FAILED for $bundle — Apple's API did not answer after retries, so nothing about this app is known right now."
+  echo "This is Apple's side, not the app: retry in a minute. $(head -1 "$ERRFILE" 2>/dev/null)"
+  rm -f "$ERRFILE"
+  exit 3
+fi
+rm -f "$ERRFILE" 
+app_id=$(printf '%s' "$app_json" | python3 -c "
+import sys,json
+try: d=json.load(sys.stdin)
+except Exception: sys.exit(1)
+data=d.get('data') or []
+print(data[0]['id'] if data else '')
+")
+app_name=$(printf '%s' "$app_json" | python3 -c "
+import sys,json
+try: d=json.load(sys.stdin)
+except Exception: sys.exit(1)
+data=d.get('data') or []
+print(data[0]['attributes'].get('name','') if data else '')
+")
+
+if [ -z "$app_id" ]; then
+  echo "no App Store Connect app found for '$arg' ($bundle) — Apple answered, and this bundle is not in the account"
+  exit 1
+fi
+
+ver_json=$("$ASC" GET "/v1/apps/${app_id}/appStoreVersions?limit=1" 2>/dev/null)
+bld_json=$("$ASC" GET "/v1/apps/${app_id}/builds?limit=50" 2>/dev/null)
+upl_json=$("$ASC" GET "/v1/apps/${app_id}/buildUploads?limit=3" 2>/dev/null)
+for part in ver bld upl; do
+  v="${part}_json"
+  if [ -z "${!v}" ]; then
+    echo "${part}: APPLE-API-FAILED — Apple did not answer; this is not the app's state"
+  fi
+done
+
+if [ -n "$ver_json" ]; then
+printf '%s' "$ver_json" | python3 -c "
+import sys,json
+d=json.load(sys.stdin); data=d.get('data') or []
+if not data: print('version: none'); raise SystemExit
+v=data[0]; a=v['attributes']
+print('version', a.get('versionString'), a.get('appStoreState'))
+"
+else
+  echo "version: unknown — Apple did not answer"
+fi
+if [ -n "$bld_json" ]; then
+printf '%s' "$bld_json" | python3 -c "
+import sys,json
+d=json.load(sys.stdin); data=d.get('data') or []
+if not data: print('build: none'); raise SystemExit
+rows=sorted(data, key=lambda b: b['attributes'].get('uploadedDate') or '')
+b=rows[-1]; a=b['attributes']
+print('newest build', a.get('version'), a.get('processingState'), (a.get('uploadedDate') or '')[:16])
+"
+else
+  echo "build: unknown — Apple did not answer"
+fi
+if [ -n "$upl_json" ]; then
+printf '%s' "$upl_json" | python3 -c "
+import sys,json
+d=json.load(sys.stdin); data=d.get('data') or []
+if not data: raise SystemExit
+a=data[0]['attributes']
+st=a.get('state') or {}
+if isinstance(st,dict): st=st.get('state','?')
+print('upload', a.get('cfBundleShortVersionString'), 'build', a.get('cfBundleVersion'), st)
+"
+else
+  echo "upload: unknown — Apple did not answer"
+fi

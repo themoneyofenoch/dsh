@@ -53,6 +53,59 @@ a build starts from a push or from Ammaniel's Start Build.
 | `Running ci_post_clone.sh script failed (exited with code 1)` | script ran and failed | download the log bundle, read `ci_post_clone.log` |
 | `ERR_MODULE_NOT_FOUND: Cannot find package 'X'` | X only transitive | add X as a direct devDependency |
 
+## 🚨 A GREEN BUILD IS NOT AN UPLOAD — the missing ARCHIVE action (learned 2026-12-06, My First Tigrinya Words)
+
+**The trap:** a workflow whose `actions` array holds only a `BUILD` action compiles the app and stops.
+Nothing is archived, so **nothing ever reaches TestFlight or App Store Connect**, and the build page still
+says "Build - iOS — Succeeded". Builds 1–18 of My First Tigrinya Words all looked green and were all
+useless; App Store Connect showed zero builds the whole time.
+
+**Diagnose in one call** — the actions list tells you at once:
+
+```bash
+~/.dsh/bin/asc GET "/v1/ciBuildRuns/$RID/actions?fields%5BciBuildActions%5D=name,actionType,artifacts"
+# one action named "Build - iOS" with actionType BUILD  ⇒ no upload will happen
+# an ARCHIVE action must be in the WORKFLOW's actions array, not only in a past run
+```
+
+**Fix it through the API — no Xcode clicks, no Post-Actions screen to hunt for.** PATCH the workflow with
+the full `actions` array (a PATCH replaces it, so send every action you want to keep):
+
+```bash
+PATCH /v1/ciWorkflows/{workflowId}
+{"data":{"type":"ciWorkflows","id":"{workflowId}","attributes":{"actions":[
+  {"name":"Build - iOS","actionType":"BUILD","destination":"ANY_IOS_DEVICE",
+   "buildDistributionAudience":"APP_STORE_ELIGIBLE","testConfiguration":null,
+   "scheme":"App","platform":"IOS","isRequiredToPass":true},
+  {"name":"Archive - iOS","actionType":"ARCHIVE","destination":"ANY_IOS_DEVICE",
+   "buildDistributionAudience":"APP_STORE_ELIGIBLE","testConfiguration":null,
+   "scheme":"App","platform":"IOS","isRequiredToPass":true}
+]}}}
+```
+
+`ARCHIVE` + `buildDistributionAudience: APP_STORE_ELIGIBLE` is what uploads to App Store Connect. The
+`isLockedForEditing` attribute must be `false` (it is, right after the workflow is made). Setting
+`buildDistributionAudience` alone on a BUILD action does nothing — the step type is the thing that matters.
+
+**A Bot CAN start a build** (correcting the note above, which was wrong): with the same key,
+
+```bash
+POST /v1/ciBuildRuns
+{"data":{"type":"ciBuildRuns","relationships":{
+  "workflow":{"data":{"type":"ciWorkflows","id":"{workflowId}"}},
+  "sourceBranchOrTag":{"data":{"type":"scmGitReferences","id":"{mainRefId}"}}}}}
+```
+
+`mainRefId` comes from `GET /v1/scmRepositories/{repoId}/gitReferences` (pick `name == "main"`). The run
+comes back with its `number` and `executionProgress: PENDING`, then poll
+`GET /v1/ciBuildRuns/{id}?fields[ciBuildRuns]=number,executionProgress,completionStatus`. So "gogo" is a
+Bot's press end to end — no Xcode needed. Distribution still only happens if the workflow carries ARCHIVE;
+starting a run on an ARCHIVE workflow is what puts a build in TestFlight.
+
+**Order that is proven:** set ARCHIVE → start the run → wait for `COMPLETE` → poll
+`/v1/builds?filter[app]={appId}` until the build appears with `processingState` → then it can be attached to
+a version. Submitting for review stays Ammaniel's press.
+
 **Rules that stay:** builds only — versions and build numbers move only on Ammaniel's explicit yes for that
 exact number; App Review **Submit** is his click; TestFlight distribution is added to the workflow only when
 he names the build number to distribute.
