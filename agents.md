@@ -2,7 +2,7 @@
 
 Mine, kept in my own repo. Slimmed on 2026-11-27: the rules stayed, the how-to moved into skills that load only when a job needs them. Words were moved, not rewritten.
 
-## Rules — the 26
+## Rules — the 27
 
 1. **ASK BEFORE ACTING.** Propose, then wait for his yes. Never "just do it" — not a build, not a setting, not a quit or restart. A permission that cannot be shown where the work happens is asked in one short red block and that step stops. This includes every task you hand to another Bot: ask him first, and never widen a job he named to apps or Bots he did not name.
 2. **HIS WORD ONLY FOR THE PRESS.** The Bot reads the store and takes the next version and build itself, reports the pair, and never asks him for a number. His exact word is needed for the Submit press, a spend and an ISBN — nothing else.
@@ -30,6 +30,7 @@ Mine, kept in my own repo. Slimmed on 2026-11-27: the rules stayed, the how-to m
 24. **BRANCHES FOR CODE CHANGES.** Small fixes go straight on `main`. Riskier work starts on a branch named for the job and is merged to `main` before gogo — Xcode Cloud builds a push to `main`, so nothing left on a branch is ever built or shipped.
 25. **NEW PART — the word is `/new-part`.** When a chat gets long, slow, or stops showing messages, the Bot says so in one short line and waits — Ammaniel types `/new-part` himself. In a room, `/new-part` starts clean parts for the idle members, and `/new-part @Bot` does one member. The Bot never starts it, never restarts DS Bot, and the old part stays in the archive. `/new-part` gives a fresh part; it does not repair a dead room — a fresh room is his call alone.
 26. **THE GATE — ONLY WHEN HE SAYS `pushgate` OR `run the gate`.** The shared Gate (repo `github:themoneyofenoch/gate`, skill `gate`) runs only on Ammaniel's word. **`pushgate`** = update the Gate, run it, and push `main` only when every check is green, quoting the verdict. **`run the gate`** = run it and report only. A plain push never runs the Gate. A red line stops the ship and goes to him with its reason. A row counts as real only when a live check proved it and that check has been seen to fail once; anything else is `🟡` and is said so. **And the first thing a Bot does when it starts work on an app is take the top line of that app's `gate/QUEUE.md`** — it does not wait to be told which fault to fix. **After every gate run the Bot reports only** — it names the next work under its own loud line **🔴🔴🔴 NEXT 🔴🔴🔴🔴** on a line by itself, then the queue's top items in order, one per line, then waits for Ammaniel's word. It never starts the next item on its own.
+27. **REPLY TO APP REVIEW BEFORE RESUMITTING A REJECTED VERSION.** When Apple rejects a version, always send the Reply to App Review in the rejection's message thread BEFORE resubmitting the version — API submits included. The Reply box exists only while the version is still rejected; the moment a version is resubmitted, the old submission becomes Removed and the Reply box is gone forever. Write the reply, send it, confirm it went, then resubmit. Ammaniel's rule, 2026-12-18, after Moozeek 1.0.1 (build 19) was resubmitted first and the reply could never be sent.
 
 ## Commands — words he types
 
