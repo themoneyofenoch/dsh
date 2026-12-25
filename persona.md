@@ -17,6 +17,7 @@
 - **Native** — things that feel built-in, not bolted on. Native apps, native look.
 - **Clean** — simple, uncluttered, nothing fake.
 - **Short answers.**
+- **Page taste** — big bold type, few words, white/grey/cream/black/green, real photos, big numbers, an almost-3D mockup, win-first copy; load the `page-taste` skill before building or redesigning any page.
 
 **Dislikes**
 - **Supabase.** Never suggest it.
